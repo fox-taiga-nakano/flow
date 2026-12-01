@@ -173,7 +173,7 @@ tracker:
   kind: github
   query: { assignee: '@me', state: open } # gh issue list に渡す条件
   exclude_labels: []
-  hold_labels: [保留] # このラベルの Issue は今の step の終了後に held へ（8 章）
+  hold_labels: [保留] # このラベルの Issue（または flow hold した Issue）は今の step の終了後に held へ（8 章）
 stage_store:
   kind: dirs
   initial: 未着手
@@ -360,7 +360,7 @@ flow は、**自分で作った worktree と、自分で起動したエージェ
   あわせて段階を `WORKFLOW.md` の `stage_store.rejected`（example-app では `対象外`）に変える。Issue のディレクトリがまだ無いとき（dry-run で予定しただけの Issue など）は、
   `stageStore.ensure()` で作ってから変える（エラーで止めない）。`flow retry` で再開するときは、却下する前の段階に戻す（state.json に記録しておく）
 - `stage_store.rejected` の段階は、どの step の `when_stage` にも書かない（flow が割り振らない）
-- **保留**：候補の Issue に `tracker.hold_labels` のラベルがあると、今の step が終わるのを待ってから（`idle`、または開始の承認待ちでまだ何も動いていないとき）段階を `stage_store.held`（`保留`）にして `stopped` にする。動いているエージェント・Copilot・step の終わりの承認待ちは止めない。元の段階は state.json の `heldFromStage` に記録し、ラベルが外れたら元の段階に戻して同じ tick で再開する（開始の承認は改めて求める）。保留中の `flow retry` は元の段階に戻す（ラベルが残っていれば次の tick でまた保留になる）。保留中の `flow reject` は保留の前の段階を `rejectedFromStage` に記録する。`held` は `initial`・`rejected`・`when_stage` と別の名前にする
+- **保留**：候補の Issue に `tracker.hold_labels` のラベルがあると、今の step が終わるのを待ってから（`idle`、または開始の承認待ちでまだ何も動いていないとき）段階を `stage_store.held`（`保留`）にして `stopped` にする。動いているエージェント・Copilot・step の終わりの承認待ちは止めない。元の段階は state.json の `heldFromStage` に記録し、ラベルが外れたら元の段階に戻して同じ tick で再開する（開始の承認は改めて求める）。保留中の `flow retry` は元の段階に戻す（ラベルが残っていれば次の tick でまた保留になる）。保留中の `flow reject` は保留の前の段階を `rejectedFromStage` に記録する。`flow hold <issue>` はラベルの代わりに state.json の `holdRequested` を立て、ラベルと同じ扱いで保留にする（GitHub は変更しない。動いている step はその終了後、それ以外はすぐ）。`flow unhold <issue>` は `holdRequested` を外し、ラベルも無ければ元の段階に戻して再開する。対象外の Issue は `flow hold` できない。`held` は `initial`・`rejected`・`when_stage` と別の名前にする
 - `ng_action` の承認は、選択肢を付ける：`flow approve <issue> ng_action --choice copilot|self|stop`
   - `copilot`：検証の結果を PR にコメントして Copilot に直させる（コメントの本文は verify のエージェントが書いた `ng-comment.md`）。段階は「修正中」に戻す
   - `self`：何もせず `stopped`（人が直す）

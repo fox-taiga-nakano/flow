@@ -272,6 +272,8 @@ export type State = {
     rejectedFromStage?: string
     /** The stage before a hold label moved the Issue to stage_store.held. */
     heldFromStage?: string
+    /** `flow hold` acts like a hold label without touching the tracker. */
+    holdRequested?: boolean
     baseChange?: {
         signature: string
         current: string

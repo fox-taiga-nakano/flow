@@ -1002,18 +1002,19 @@ export class Orchestrator {
         return selected && !s.completed.includes(selected[0]) ? selected : null
     }
     /**
-     * Hold label → held stage, waiting for the current step to end (idle, or a start gate where nothing runs yet).
-     * Without the label the Issue returns to the stage it was held from and continues in this tick.
+     * Hold label or `flow hold` → held stage, waiting for the current step to end (idle, or a start gate where nothing
+     * runs yet). Without either, the Issue returns to the stage it was held from and continues in this tick.
      */
     async syncHold(s: State, issue?: TrackerIssue): Promise<void> {
         const held = this.workflow.stage_store.held
-        const labels = this.workflow.tracker.hold_labels
-        if (!held || !labels || !issue) {
+        if (!held || (!issue && !s.holdRequested)) {
             return
         }
-        const labelled = issue.labels.some((l) => labels.includes(l))
+        const labels = this.workflow.tracker.hold_labels ?? []
+        const labelled = issue?.labels.some((l) => labels.includes(l)) ?? false
+        const by = s.holdRequested ? 'flow hold' : 'ラベル'
         const stage = await this.a.stages.get(s.issue)
-        if (labelled) {
+        if (labelled || s.holdRequested) {
             if (stage === held || stage === this.workflow.stage_store.rejected) {
                 return
             }
@@ -1031,7 +1032,7 @@ export class Orchestrator {
             await this.notify(
                 s,
                 '保留',
-                `ラベルにより ${s.heldFromStage} から ${held} にしました。ラベルを外すと再開します`,
+                `${by}により ${s.heldFromStage} から ${held} にしました。${s.holdRequested ? 'flow unhold' : 'ラベルを外す'}と再開します`,
                 'info'
             )
             return
@@ -1045,7 +1046,42 @@ export class Orchestrator {
         s.status = 'idle'
         await this.save(s)
         await this.events.add(s.issue, s.step, 'unheld', `${held} → ${from}`)
-        await this.notify(s, '保留を解除', `ラベルが外れたため ${from} から再開します`, 'info')
+        await this.notify(s, '保留を解除', `保留が外れたため ${from} から再開します`, 'info')
+    }
+    /**
+     * `flow hold` / `flow unhold`: set or clear the hold request, then apply it now when nothing is running.
+     * A running step is left alone; the next tick holds the Issue once the step ends.
+     */
+    async hold(issue: number, on: boolean, reason?: string): Promise<'held' | 'pending' | 'resumed' | 'labelled'> {
+        if (!this.workflow.stage_store.held) {
+            throw new Error('stage_store.held が設定されていません')
+        }
+        return mutex(this.paths.tickPid, async () => {
+            this.a.stages.beginTick?.()
+            const s = await this.states.read(issue)
+            if (!s) {
+                throw new Error('state.json がありません')
+            }
+            if (on) {
+                if ((await this.a.stages.get(issue)) === this.workflow.stage_store.rejected) {
+                    throw new Error('対象外の Issue は保留にできません。flow retry で戻してから保留にしてください')
+                }
+                s.holdRequested = true
+            } else {
+                if (!s.holdRequested) {
+                    throw new Error('flow hold されていません（ラベルの保留はラベルを外してください）')
+                }
+                delete s.holdRequested
+            }
+            await this.save(s)
+            await this.events.add(issue, s.step, on ? 'hold' : 'unhold', reason ?? (on ? 'hold' : 'unhold'))
+            await this.syncHold(s, (await this.a.tracker.getIssue(issue)) ?? undefined)
+            const stage = await this.a.stages.get(issue)
+            if (on) {
+                return stage === this.workflow.stage_store.held ? 'held' : 'pending'
+            }
+            return stage === this.workflow.stage_store.held ? 'labelled' : 'resumed'
+        })
     }
     async dispatch(s: State, issue: TrackerIssue, all: State[]): Promise<void> {
         if (s.status !== 'idle') {

@@ -23,6 +23,8 @@ flow [options] [command]
 - [`flow reject`](/reference/cli/reject/) — 対象外にして停止（gate 省略可）
 - [`flow retry`](/reference/cli/retry/) — 試行回数を戻して再開
 - [`flow stop`](/reference/cli/stop/) — 所有するエージェントを停止
+- [`flow hold`](/reference/cli/hold/) — 今の step の終了後に保留（ラベル不要）
+- [`flow unhold`](/reference/cli/unhold/) — flow hold の保留を外して再開
 - [`flow answer`](/reference/cli/answer/) — agent の質問に回答
 - [`flow open`](/reference/cli/open/) — Issue のタブを表示
 - [`flow watch`](/reference/cli/watch/) — 本番ログの承認待ち・エラーを待って JSON で表示

@@ -297,6 +297,37 @@ export function createProgram(services: CliServices): Command {
             )
         })
 
+    command('hold')
+        .argument('<issue>', '正の Issue 番号', positiveInteger)
+        .option('--reason <理由>', '履歴に残す保留の理由')
+        .action(async (issue: number, options: { reason?: string }) => {
+            const o = await services.open(false)
+            const r = await o.hold(issue, true, options.reason)
+            await wakeRun(services.paths)
+            services.output(
+                view.result(
+                    r === 'held'
+                        ? `#${issue} を保留にしました。flow unhold で再開します`
+                        : `#${issue} は今の step が終わってから保留にします`,
+                    'inactive'
+                )
+            )
+        })
+    command('unhold')
+        .argument('<issue>', '正の Issue 番号', positiveInteger)
+        .action(async (issue: number) => {
+            const o = await services.open(false)
+            const r = await o.hold(issue, false)
+            await wakeRun(services.paths)
+            services.output(
+                view.result(
+                    r === 'labelled'
+                        ? `#${issue} の flow hold を外しました。保留ラベルが付いているため保留のままです`
+                        : `#${issue} の保留を外しました`
+                )
+            )
+        })
+
     command('answer')
         .argument('<issue>', '正の Issue 番号', positiveInteger)
         .argument('<text>', '質問への回答')

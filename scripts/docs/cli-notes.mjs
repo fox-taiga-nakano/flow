@@ -121,6 +121,23 @@ export const cliNotes = {
         { issue },
         { '--reason': reason }
     ),
+    hold: entry(
+        'GitHub にラベルを付けずに Issue を一時的に止めるときに使います。',
+        '保留の印を state.json に立て、保留ラベルと同じ扱いにします。開始の承認待ちと待機中はすぐ、動いている Step と終わりの承認待ちはその終了後に段階を held へ変更します。対象外の Issue には使えません。',
+        'flow hold 123 --reason "先方確認中"',
+        '✔ #123 を保留にしました。flow unhold で再開します',
+        'unhold',
+        { issue },
+        { '--reason': '履歴に保存する理由の文字列。空白を含む場合は引用符で囲みます。例は `--reason "先方確認中"`。' }
+    ),
+    unhold: entry(
+        'flow hold で止めた Issue を再開するときに使います。',
+        '保留の印を外し、保留ラベルも無ければ保留の前の段階に戻して再開します。開始の承認は改めて求めます。flow hold していない Issue には使えません。',
+        'flow unhold 123',
+        '✔ #123 の保留を外しました',
+        'hold',
+        { issue }
+    ),
     answer: entry(
         'agent_question の回答を既存のエージェントに届けます。',
         '所有と質問状態を確認し、ペインに入力を送ります。質問が無いときは状態を見直してください。直接ペインで回答しても次の tick が再開を検出できます。',
