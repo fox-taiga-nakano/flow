@@ -1,39 +1,24 @@
-/* Palette and spacing based on assets/システム構成と Issue 解決の流れ@2x.png. */
 .flow-diagram {
-  --diagram-bg: #f4f6f8;
+  --diagram-bg: var(--flow-surface);
   --xy-background-color: var(--diagram-bg);
-  --diagram-group: #e2e7ef;
-  --diagram-card: #fff;
-  --diagram-border: #c5ceda;
-  --diagram-ink: #18212f;
-  --diagram-line: #48576b;
-  --diagram-human: #fff5cd;
-  --diagram-human-border: #d9b43f;
-  --diagram-claude: #fceee6;
-  --diagram-claude-border: #e8a58b;
-  --diagram-remote: #e6efff;
-  --diagram-remote-border: #9abcf5;
+  --diagram-group: color-mix(in srgb, var(--sl-color-accent-low) 42%, var(--sl-color-gray-6));
+  --diagram-card: var(--sl-color-black);
+  --diagram-border: var(--flow-border);
+  --diagram-ink: var(--sl-color-white);
+  --diagram-line: var(--sl-color-gray-3);
+  --diagram-human: color-mix(in srgb, var(--terminal-warning) 20%, var(--diagram-card));
+  --diagram-human-border: color-mix(in srgb, var(--terminal-warning) 48%, var(--diagram-line));
+  --diagram-claude: color-mix(in srgb, var(--terminal-error) 17%, var(--diagram-card));
+  --diagram-claude-border: color-mix(in srgb, var(--terminal-error) 48%, var(--diagram-line));
+  --diagram-remote: var(--sl-color-accent-low);
+  --diagram-remote-border: var(--sl-color-accent);
   --diagram-radius: 10px;
   --diagram-space: 12px;
-  --diagram-shadow: 0 1px 2px #18212f14;
+  --diagram-shadow: 0 1px 2px color-mix(in srgb, var(--terminal-bg) 12%, transparent);
   overflow: hidden;
   margin: 1.5rem 0;
-  border: 1px solid var(--sl-color-gray-5);
+  border: 1px solid var(--diagram-border);
   border-radius: var(--diagram-radius);
-}
-[data-theme='dark'] .flow-diagram {
-  --diagram-bg: #151d29;
-  --diagram-group: #242f40;
-  --diagram-card: #1d2736;
-  --diagram-border: #536178;
-  --diagram-ink: #edf3fb;
-  --diagram-line: #abbcd0;
-  --diagram-human: #3c321c;
-  --diagram-human-border: #a98b41;
-  --diagram-claude: #412d2b;
-  --diagram-claude-border: #ae6e59;
-  --diagram-remote: #213658;
-  --diagram-remote-border: #6f97d4;
 }
 .flow-diagram figcaption,
 .diagram-detail,
@@ -204,15 +189,10 @@
 
 .flow-diagram--plain {
   --diagram-bg: var(--diagram-card);
-  --plain-ink: #454b56;
-  --plain-line: #737a85;
-  --plain-selected: #eef3f9;
+  --plain-ink: var(--sl-color-gray-2);
+  --plain-line: var(--diagram-line);
+  --plain-selected: var(--sl-color-accent-low);
   border-radius: 4px;
-}
-[data-theme='dark'] .flow-diagram--plain {
-  --plain-ink: #bbc5d1;
-  --plain-line: #9aa8ba;
-  --plain-selected: #2c3c51;
 }
 .flow-diagram--plain .diagram-card {
   justify-content: center;
@@ -299,35 +279,14 @@
   font-weight: 450;
 }
 
-/* Color samples from the README's system architecture illustration. */
 .flow-diagram--architecture {
-  --diagram-bg: #f6f7f9;
-  --diagram-group: #e3e8f0;
-  --diagram-card: #ffffff;
-  --diagram-ink: #18212f;
-  --diagram-human: #fff6cc;
-  --diagram-claude: #fdf0e8;
-  --diagram-remote: #e8f1ff;
-  --architecture-inner: #f8f9fc;
-  --architecture-muted: #49566a;
-  --architecture-main-agent: #1f2937;
-  --architecture-main-subtitle: #eff3fa;
+  --architecture-inner: var(--flow-surface);
+  --architecture-muted: var(--sl-color-gray-2);
+  --architecture-main-agent: var(--terminal-bg);
+  --architecture-main-subtitle: var(--terminal-text);
   container-type: inline-size;
   border-radius: 12px;
   background: var(--diagram-bg);
-}
-[data-theme='dark'] .flow-diagram--architecture {
-  --diagram-bg: #141b26;
-  --diagram-group: #213248;
-  --diagram-card: #1d2736;
-  --diagram-ink: #edf3fb;
-  --diagram-human: #3c321c;
-  --diagram-claude: #412d2b;
-  --diagram-remote: #213658;
-  --architecture-inner: #192636;
-  --architecture-muted: #b4c3d7;
-  --architecture-main-agent: #202d41;
-  --architecture-main-subtitle: #dce9f9;
 }
 .flow-diagram--architecture figcaption {
   display: flex;
@@ -437,10 +396,10 @@
   font-weight: 500;
 }
 .flow-diagram--architecture .react-flow__node[data-id='main-agent'] .architecture-card {
-  color: white;
+  color: var(--terminal-text);
   background: var(--architecture-main-agent);
   border-color: var(--architecture-main-agent);
-  box-shadow: 0 2px 5px #18212f24;
+  box-shadow: var(--diagram-shadow);
 }
 .flow-diagram--architecture .react-flow__node[data-id='main-agent'] .architecture-node-copy small {
   color: var(--architecture-main-subtitle);

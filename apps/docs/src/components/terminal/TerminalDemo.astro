@@ -371,13 +371,6 @@ const tabs = [
 
 <style>
 .flow-terminal {
-    --terminal-bg: #16161b;
-    --terminal-chrome: #23232a;
-    --terminal-line: #3c3c46;
-    --terminal-text: #e2e1e9;
-    --terminal-muted: #aaa9b8;
-    --terminal-prompt: #acd596;
-    --terminal-path: #a6bbf2;
     --terminal-mono: 'SFMono-Regular', 'Cascadia Mono', 'DejaVu Sans Mono', 'Noto Sans Mono CJK JP', monospace;
 
     display: block;
@@ -490,7 +483,7 @@ const tabs = [
     background: var(--terminal-muted);
 }
 [data-monitor-state='blocked'] .terminal-sidebar-dot {
-    background: #f5d496;
+    background: var(--terminal-warning);
 }
 [data-worker-state='working'] .terminal-sidebar-dot {
     background: var(--terminal-prompt);
@@ -687,9 +680,9 @@ const tabs = [
 .terminal-pane :global(.ansi-dim) { opacity: 0.78; }
 .terminal-pane :global(.ansi-underline) { text-decoration: underline; text-underline-offset: 0.14em; }
 .terminal-pane :global(.ansi-gray) { color: var(--terminal-muted); }
-.terminal-pane :global(.ansi-yellow) { color: #f5d496; }
+.terminal-pane :global(.ansi-yellow) { color: var(--terminal-warning); }
 .terminal-pane :global(.ansi-blue) { color: var(--terminal-path); }
-.terminal-pane :global(.ansi-red) { color: #f3a1a5; }
+.terminal-pane :global(.ansi-red) { color: var(--terminal-error); }
 .terminal-pane :global(.ansi-green) { color: var(--terminal-prompt); }
 .agent-user {
     margin: 0;

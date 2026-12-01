@@ -1,19 +1,49 @@
 :root {
-  --sl-color-accent-low: #223c2a;
-  --sl-color-accent: #98cca2;
-  --sl-color-accent-high: #d2eed7;
+  --terminal-bg: #16161b;
+  --terminal-chrome: #23232a;
+  --terminal-line: #3c3c46;
+  --terminal-text: #e2e1e9;
+  --terminal-muted: #aaa9b8;
+  --terminal-prompt: #acd596;
+  --terminal-path: #a6bbf2;
+  --terminal-warning: #f5d496;
+  --terminal-error: #f3a1a5;
+
+  --sl-color-white: #f0eff6;
+  --sl-color-gray-1: var(--terminal-text);
+  --sl-color-gray-2: #c1bfce;
+  --sl-color-gray-3: var(--terminal-muted);
+  --sl-color-gray-4: #77768a;
+  --sl-color-gray-5: var(--terminal-line);
+  --sl-color-gray-6: var(--terminal-chrome);
+  --sl-color-black: #1a1a21;
+  --sl-color-accent-low: #2b334b;
+  --sl-color-accent: var(--terminal-path);
+  --sl-color-accent-high: #c9d6fa;
+  --sl-color-bg-sidebar: #202029;
+  --sl-color-backdrop-overlay: #16161bb3;
   --sl-content-width: 52rem;
   --sl-sidebar-width: 16.75rem;
   --sl-font-system: 'Noto Sans CJK JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', system-ui, sans-serif;
-  --flow-surface: #1b221e;
-  --flow-border: #38443c;
+  --flow-surface: var(--sl-color-gray-6);
+  --flow-border: var(--sl-color-gray-5);
 }
 :root[data-theme='light'] {
-  --sl-color-accent-low: #e1efe3;
-  --sl-color-accent: #2b6539;
-  --sl-color-accent-high: #1c4729;
-  --flow-surface: #f4f7f4;
-  --flow-border: #d6dfd7;
+  --sl-color-white: #222230;
+  --sl-color-gray-1: #303044;
+  --sl-color-gray-2: #454558;
+  --sl-color-gray-3: #5e5e73;
+  --sl-color-gray-4: #77768a;
+  --sl-color-gray-5: #d0cede;
+  --sl-color-gray-6: #eae9f2;
+  --sl-color-gray-7: #f2f1f8;
+  --sl-color-black: #faf9fd;
+  --sl-color-accent-low: #e7ecfb;
+  --sl-color-accent: #465c9a;
+  --sl-color-accent-high: #354780;
+  --sl-color-bg-sidebar: var(--sl-color-gray-7);
+  --sl-color-backdrop-overlay: #2a293e80;
+  --flow-surface: var(--sl-color-gray-7);
 }
 
 :where(main) :is(h1, h2, h3) {
@@ -70,11 +100,13 @@ h1[id='_top'] {
   background: var(--sl-color-accent-low);
   border-inline-start: 2px solid var(--sl-color-text-accent);
 }
-.sidebar-content :is(a, summary):hover {
+.sidebar-content :is(a:not([aria-current='page']), summary):hover {
   background: var(--flow-surface);
 }
 .sl-markdown-content .expressive-code {
+  --ec-brdCol: var(--flow-border);
   --ec-brdRad: 8px;
+  --ec-focusBrd: var(--sl-color-text-accent);
 }
 .sl-markdown-content details:not(.not-content, .not-content *) {
   background: var(--flow-surface);
