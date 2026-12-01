@@ -1,10 +1,9 @@
 ---
 import data from '../../generated/terminal.json'
 import Frame from './Frame.astro'
-import { ansiSpans } from './ansi'
 
-interface Props { initial?: string; scenes?: string[] }
-const { initial = 'waiting', scenes } = Astro.props
+interface Props { initial?: string; scenes?: string[]; wide?: boolean }
+const { initial = 'waiting', scenes, wide = false } = Astro.props
 function scene(id: string) {
     const sample = data.scenes.find((entry) => entry.id === id)
     if (!sample) {
@@ -17,119 +16,354 @@ const first = choices.find((entry) => entry.id === initial)
 if (!first) {
     throw new Error(`初期シナリオが選択肢にありません: ${initial}`)
 }
-const tickFooter = ansiSpans(scene('ticking').ansi.split('\n').at(-1) ?? '').map(({ text }) => text).join('')
-const approvalEnabled = choices.some((scene) => scene.id === 'waiting') && choices.some((scene) => scene.id === 'approved')
+const decisionEnabled = ['approved', 'rejected'].every((id) => choices.some((scene) => scene.id === id))
+const issue = `#${data.issue.number}`
+const question = `${issue}「${data.issue.title}」は再現確認の開始待ちです。どう進めますか？`
+const reports: Record<string, string> = {
+    initial: '右ペインで Flow が起動しました。最初の確認を待ちます。',
+    ticking: 'Flow が Issue の状態を確認しています。',
+    running: `${issue} の再現確認が進行中です。`,
+    waiting: question,
+    notice: question,
+    approved: `承認しました。${issue} の再現確認が始まりました。`,
+    rejected: `却下しました。${issue} は対象外になりました。`,
+    complete: '処理は完了しています。',
+    error: 'Flow でエラーが発生しました。右ペインの出力を確認します。',
+    stopped: '右ペインの Flow は停止しています。',
+    status: '右ペインに Issue の状態一覧が表示されています。',
+    logs: '右ペインに Issue のイベントログが表示されています。',
+    dry: '右ペインで次に実行する予定の作業を確認できます。',
+}
+const reportFor = (id: string) => reports[id] ?? '右ペインの Flow の出力を確認しています。'
+const decisionPending = (id: string) => decisionEnabled && (id === 'waiting' || id === 'notice')
+const actionOutput = { approved: data.approval, rejected: data.rejection }
+const worktreeScenes = new Set(['running', 'approved', 'error', 'stopped'])
+const worktreeName = data.worktree.branch.replaceAll('/', '-')
+const projectName = 'example-project'
+const projectDirectory = `~/projects/${projectName}`
+const worktreeDirectory = `~/.herdr/worktrees/${projectName}/${worktreeName}`
+const initialWorktree = worktreeScenes.has(first.id)
+const tabs = [
+    { id: 'monitor', label: 'monitor', workspace: 'project' },
+    { id: 'logs', label: 'logs', workspace: 'project' },
+    { id: 'agent', label: 'agent', workspace: 'worktree' },
+]
 ---
 
-<flow-terminal class="flow-terminal not-content" data-pagefind-ignore data-tick-footer={tickFooter}>
+<flow-terminal data-project={projectName} data-worktree={worktreeName} data-branch-name={data.worktree.branch} data-project-directory={projectDirectory} data-worktree-directory={worktreeDirectory} class:list={['flow-terminal', 'not-content', { 'flow-terminal-wide': wide }]} data-pagefind-ignore data-initial={initial} data-hold-report={`判断を保留しました。${issue} は承認待ちのままです。`}>
     <figure>
+        <div class="terminal-window">
+            <div class="terminal-titlebar">
+                <span class="terminal-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span data-window-title>{projectName} — Herdr</span>
+            </div>
+            <div class="terminal-panes">
+                <nav class="terminal-sidebar" aria-label="Herdr サイドバー">
+                    <div class="terminal-sidebar-section" role="group" aria-label="Spaces">
+                        <div class="terminal-sidebar-heading">Spaces</div>
+                        <button type="button" class="terminal-sidebar-item" data-space="project" data-monitor-state={decisionPending(first.id) ? 'blocked' : 'idle'} aria-current="true" disabled>
+                            <span class="terminal-sidebar-dot" aria-hidden="true"></span>
+                            <span>{projectName}</span>
+                            <small>main</small>
+                        </button>
+                        <button type="button" class="terminal-sidebar-item terminal-worktree" data-space="worktree" data-worktree-item data-worker-state="working" hidden={!initialWorktree} disabled>
+                            <span class="terminal-sidebar-dot" aria-hidden="true"></span>
+                            <span>{worktreeName}</span>
+                            <small>{data.worktree.branch}</small>
+                        </button>
+                    </div>
+                    <div class="terminal-sidebar-section" role="group" aria-label="Agents">
+                        <div class="terminal-sidebar-heading">Agents</div>
+                        <button type="button" class="terminal-sidebar-item" data-agent-jump="monitor" data-monitor-state={decisionPending(first.id) ? 'blocked' : 'idle'} disabled>
+                            <span class="terminal-sidebar-dot" aria-hidden="true"></span>
+                            <span>{projectName} · monitor</span>
+                            <small><span data-agent-state>{decisionPending(first.id) ? '判断待ち' : '監視中'}</span> · Codex</small>
+                        </button>
+                        <button type="button" class="terminal-sidebar-item" data-agent-jump="agent" data-worktree-item data-worker-state="working" hidden={!initialWorktree} disabled>
+                            <span class="terminal-sidebar-dot" aria-hidden="true"></span>
+                            <span>{worktreeName} · agent</span>
+                            <small><span data-worker-state-label>作業中</span> · {data.worktree.kind}</small>
+                        </button>
+                    </div>
+                </nav>
+                <div class="terminal-workspace-view">
+                    <div class="terminal-tabbar">
+                        <div class="terminal-tabs" role="group" aria-label="タブ">
+                            {tabs.map((tab) => (
+                                <button type="button" data-tab={tab.id} data-workspace={tab.workspace}
+                                    aria-pressed={tab.id === 'monitor'} hidden={tab.workspace !== 'project'} disabled>{tab.label}</button>
+                            ))}
+                        </div>
+                        <div data-tab-tools class="terminal-tab-tools" hidden>
+                            <details data-split-menu>
+                                <summary aria-label="ペイン操作" title="ペイン操作">⋯</summary>
+                                <div class="terminal-pane-menu">
+                                    <button type="button" data-split-action="right">右に分割</button>
+                                    <button type="button" data-split-action="down">下に分割</button>
+                                    <button type="button" data-split-action="close" hidden>追加ペインを閉じる</button>
+                                </div>
+                            </details>
+                        </div>
+                        <span class="terminal-branch" data-branch>main</span>
+                    </div>
+                    <div class="terminal-layout" data-panel="monitor">
+                        <div class="terminal-monitor">
+                            <section class="terminal-split terminal-split-agent" aria-label="監視エージェントのペイン">
+                                <header class="terminal-tab">監視エージェント</header>
+                                <div data-agent class="terminal-pane terminal-agent" tabindex="-1">
+                                    <p class="agent-user"><span class="terminal-prompt" aria-hidden="true">❯</span> Flow を監視して、判断が必要になったら聞いてください。</p>
+                                    <p class="agent-reply" role="status"><span aria-hidden="true">●</span><span data-report>{reportFor(first.id)}</span></p>
+                                    {decisionEnabled && (
+                                        <>
+                                            <div data-decisions class="agent-decisions" role="group" aria-label="エージェントへの回答" hidden>
+                                                <button type="button" data-decision="approved">承認</button>
+                                                <button type="button" data-decision="hold">保留</button>
+                                                <button type="button" data-decision="rejected">却下</button>
+                                            </div>
+                                            <button type="button" class="agent-resume" data-resume hidden>判断に戻る</button>
+                                        </>
+                                    )}
+                                    <div data-action-output class="agent-output">
+                                        {first.id === 'approved' && <Frame {...actionOutput.approved} directory={projectDirectory} />}
+                                        {first.id === 'rejected' && <Frame {...actionOutput.rejected} directory={projectDirectory} />}
+                                    </div>
+                                </div>
+                            </section>
+                            <section class="terminal-split" aria-label="Flow のペイン">
+                                <header class="terminal-tab" data-flow-tab>{first.command}</header>
+                                <div data-screen class="terminal-pane terminal-screen" role="region" tabindex="0" aria-label="端末の出力">
+                                    <Frame {...first} directory={projectDirectory} />
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                    <div class="terminal-layout" data-panel="logs" hidden>
+                        <section class="terminal-split">
+                            <div class="terminal-pane terminal-single" role="region" tabindex="0" aria-label="Flow のログ">
+                                <Frame {...scene('logs')} directory={projectDirectory} />
+                            </div>
+                        </section>
+                    </div>
+                    <div class="terminal-layout" data-panel="agent" hidden>
+                        <section class="terminal-split">
+                            <header class="terminal-tab">{data.worktree.agent} · {data.worktree.kind}</header>
+                            <div class="terminal-pane terminal-single" data-worker tabindex="-1" role="region" aria-label="子ワークツリーの作業エージェント">
+                                <p class="worktree-path">{worktreeDirectory}</p>
+                                <p><span class="terminal-prompt" aria-hidden="true">❯</span> {issue}「{data.issue.title}」の再現手順を確認してください。</p>
+                                <p class="agent-reply"><span aria-hidden="true">●</span><span>Issue の手順を読み込み、再現スクリプトを準備しました。</span></p>
+                                <p class="worker-progress" data-worker-report>再現チェックを実行中 · scripts/repro.sh</p>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
         <figcaption class="terminal-caption">
-            <strong>操作デモ</strong>
-            <span class="terminal-sample">サンプルデータ</span>
+            <span>操作デモ</span>
+            <span class="terminal-vertical-hint">端末内を上下にスクロールできます。</span>
+            <span data-overflow hidden>端末内を横にスクロールできます。</span>
+            <div data-controls class="terminal-controls" hidden>
+                <div class="terminal-scenes" role="group" aria-label="場面切替" hidden={choices.length < 2}>
+                    <button type="button" data-prev aria-label="前の場面">←</button>
+                    <span role="status" data-scene-label>{first.label}</span>
+                    <button type="button" data-next aria-label="次の場面">→</button>
+                </div>
+            </div>
         </figcaption>
-        <div data-controls class="terminal-controls" hidden>
-            <label class="terminal-select">
-                <span>表示する場面</span>
-                <select data-scenes>
-                    {choices.map((scene) => <option value={scene.id} selected={scene.id === first.id}>{scene.label}</option>)}
-                </select>
-            </label>
-            {approvalEnabled && <button class="terminal-approve" type="button" data-approve title={data.approval.command}>承認を実行</button>}
-            <button type="button" data-timer aria-pressed="false">カウントダウンを再生</button>
-        </div>
-        <div data-screen class="terminal-screen" role="region" tabindex="0" aria-label="端末の出力">
-            <Frame {...first} />
-        </div>
-        <p class="terminal-overflow" data-overflow hidden>右にスクロールすると続きが表示されます。</p>
     </figure>
-    <p class="terminal-announcement" role="status" data-announcement></p>
     {choices.map((scene) => (
-        <template data-scene={scene.id}>
-            {scene.id === 'approved' && approvalEnabled && <Frame {...data.approval} />}
-            <Frame {...scene} />
+        <template data-scene={scene.id} data-label={scene.label} data-command={scene.command} data-has-worktree={worktreeScenes.has(scene.id) ? 'true' : undefined} data-report={reportFor(scene.id)} data-pending={decisionPending(scene.id) ? 'true' : undefined}>
+            <Frame {...scene} directory={projectDirectory} />
         </template>
     ))}
+    {Object.entries(actionOutput).map(([id, output]) => (
+        <template data-action={id}><Frame {...output} directory={projectDirectory} /></template>
+    ))}
+    <template data-extra-pane>
+        <section class="terminal-split terminal-extra-pane">
+            <div class="terminal-pane" role="region" tabindex="0" aria-label="分割したシェル">
+                <span class="terminal-path" data-extra-directory></span> <span class="terminal-prompt">❯</span>
+            </div>
+        </section>
+    </template>
 </flow-terminal>
 
 <script>
     class FlowTerminal extends HTMLElement {
         private lifecycle?: AbortController
-        private timer?: number
 
         connectedCallback() {
             this.lifecycle = new AbortController()
             const { signal } = this.lifecycle
-            const select = this.querySelector<HTMLSelectElement>('[data-scenes]')!
             const screen = this.querySelector<HTMLElement>('[data-screen]')!
+            const agent = this.querySelector<HTMLElement>('[data-agent]')!
+            const report = this.querySelector<HTMLElement>('[data-report]')!
+            const decisions = this.querySelector<HTMLElement>('[data-decisions]')
+            const resume = this.querySelector<HTMLButtonElement>('[data-resume]')
+            const output = this.querySelector<HTMLElement>('[data-action-output]')!
+            const flowTab = this.querySelector<HTMLElement>('[data-flow-tab]')!
+            const worker = this.querySelector<HTMLElement>('[data-worker]')!
+            const workerReport = this.querySelector<HTMLElement>('[data-worker-report]')!
+            const agentState = this.querySelector<HTMLElement>('[data-agent-state]')!
+            const workerState = this.querySelector<HTMLElement>('[data-worker-state-label]')!
+            const monitorRows = this.querySelectorAll<HTMLElement>('[data-monitor-state]')
+            const worktreeRows = this.querySelectorAll<HTMLButtonElement>('[data-worktree-item]')
+            const workspaceRows = this.querySelectorAll<HTMLButtonElement>('[data-space]')
+            const agentRows = this.querySelectorAll<HTMLButtonElement>('[data-agent-jump]')
+            const tabs = Array.from(this.querySelectorAll<HTMLButtonElement>('button[data-tab]'))
+            const panels = new Map(Array.from(this.querySelectorAll<HTMLElement>('[data-panel]'))
+                .map((panel) => [panel.dataset.panel!, panel]))
+            const windowTitle = this.querySelector<HTMLElement>('[data-window-title]')!
+            const branch = this.querySelector<HTMLElement>('[data-branch]')!
+            const tabTools = this.querySelector<HTMLElement>('[data-tab-tools]')!
+            const splitMenu = tabTools.querySelector<HTMLDetailsElement>('[data-split-menu]')!
+            const splitToggle = splitMenu.querySelector('summary')!
+            const closeSplit = splitMenu.querySelector<HTMLButtonElement>('[data-split-action="close"]')!
+            const extraPane = this.querySelector<HTMLTemplateElement>('[data-extra-pane]')!
             const controls = this.querySelector<HTMLElement>('[data-controls]')!
             const overflow = this.querySelector<HTMLElement>('[data-overflow]')!
-            const measureWidth = () => { overflow.hidden = screen.scrollWidth <= screen.clientWidth + 1 }
+            const measureWidth = () => {
+                overflow.hidden = screen.clientWidth === 0 || screen.scrollWidth <= screen.clientWidth + 1
+            }
             const resize = new ResizeObserver(measureWidth)
             resize.observe(screen)
             signal.addEventListener('abort', () => resize.disconnect(), { once: true })
-            const approval = this.querySelector<HTMLButtonElement>('[data-approve]')
-            const timerButton = this.querySelector<HTMLButtonElement>('[data-timer]')!
-            const announcement = this.querySelector<HTMLElement>('[data-announcement]')!
+            const label = this.querySelector<HTMLElement>('[data-scene-label]')!
             const templates = new Map(Array.from(this.querySelectorAll<HTMLTemplateElement>('template[data-scene]'))
-                .map((template) => [template.dataset.scene, template]))
-            // Only the numeric countdown in the generated footer changes between demo frames.
-            const countdown = /次回まで (\d+) 秒/
-            const footer = () => screen.querySelector('[data-countdown]')
-            const canPlay = () => countdown.test(footer()?.textContent ?? '')
-            const stop = () => {
-                window.clearInterval(this.timer)
-                this.timer = undefined
-                timerButton.setAttribute('aria-pressed', 'false')
-                timerButton.textContent = 'カウントダウンを再生'
+                .map((template) => [template.dataset.scene!, template]))
+            const ids = [...templates.keys()]
+            let current = this.dataset.initial!
+            let held = false
+            const actionOutputs = new Map(Array.from(this.querySelectorAll<HTMLTemplateElement>('template[data-action]'))
+                .map((template) => [template.dataset.action, template]))
+            let workspace = 'project'
+            const selectedTabs = new Map([['project', 'monitor'], ['worktree', 'agent']])
+            const selectedPanel = () => panels.get(selectedTabs.get(workspace)!)!
+            const selectTab = (nextWorkspace: string, id: string) => {
+                workspace = nextWorkspace
+                selectedTabs.set(workspace, id)
+                for (const row of workspaceRows) {
+                    row.setAttribute('aria-current', String(row.dataset.space === workspace))
+                }
+                for (const [name, panel] of panels) panel.hidden = name !== id
+                for (const tab of tabs) {
+                    tab.hidden = tab.dataset.workspace !== workspace
+                    tab.setAttribute('aria-pressed', String(tab.dataset.tab === id))
+                }
+                const inWorktree = workspace === 'worktree'
+                windowTitle.textContent = `${inWorktree ? this.dataset.worktree : this.dataset.project} — Herdr`
+                branch.textContent = inWorktree ? this.dataset.branchName! : 'main'
+                splitMenu.open = false
+                closeSplit.hidden = !selectedPanel().dataset.split
+                measureWidth()
             }
-            const controlsFor = () => {
-                if (approval) {approval.disabled = select.value !== 'waiting'}
-                timerButton.disabled = !canPlay()
+
+            for (const row of workspaceRows) {
+                row.addEventListener('click', () => selectTab(row.dataset.space!, selectedTabs.get(row.dataset.space!)!), { signal })
+                row.disabled = false
+            }
+            for (const row of agentRows) {
+                row.addEventListener('click', () => {
+                    const inWorktree = row.dataset.agentJump === 'agent'
+                    selectTab(inWorktree ? 'worktree' : 'project', row.dataset.agentJump!)
+                    const pane = inWorktree ? worker : agent
+                    pane.focus()
+                }, { signal })
+                row.disabled = false
+            }
+            for (const tab of tabs) {
+                tab.addEventListener('click', () => selectTab(tab.dataset.workspace!, tab.dataset.tab!), { signal })
+                tab.disabled = false
+            }
+            for (const button of splitMenu.querySelectorAll<HTMLButtonElement>('[data-split-action]')) {
+                button.addEventListener('click', () => {
+                    const panel = selectedPanel()
+                    const direction = button.dataset.splitAction!
+                    const existing = panel.querySelector('.terminal-extra-pane')
+                    if (direction === 'close') {
+                        existing?.remove()
+                        delete panel.dataset.split
+                    } else {
+                        if (!existing) {
+                            const shell = extraPane.content.cloneNode(true) as DocumentFragment
+                            shell.querySelector('[data-extra-directory]')!.textContent =
+                                workspace === 'worktree' ? this.dataset.worktreeDirectory! : this.dataset.projectDirectory!
+                            panel.append(shell)
+                        }
+                        panel.dataset.split = direction
+                    }
+                    closeSplit.hidden = direction === 'close'
+                    splitMenu.open = false
+                    splitToggle.focus()
+                }, { signal })
+            }
+            const renderAgent = () => {
+                const scene = templates.get(current)!
+                const action = actionOutputs.get(current)
+                const needsDecision = !held && scene.dataset.pending === 'true'
+                report.textContent = held ? this.dataset.holdReport! : scene.dataset.report!
+                if (decisions) decisions.hidden = !needsDecision
+                if (resume) resume.hidden = !held
+                output.replaceChildren(...(action ? [action.content.cloneNode(true)] : []))
+                label.textContent = held ? '判断を保留' : scene.dataset.label!
+                agentState.textContent = held ? '判断を保留' : needsDecision ? '判断待ち' : '監視中'
+                for (const row of monitorRows) row.dataset.monitorState = needsDecision ? 'blocked' : 'idle'
+                const hasWorktree = scene.dataset.hasWorktree === 'true'
+                const workerFailed = current === 'error'
+                for (const row of worktreeRows) {
+                    row.hidden = !hasWorktree
+                    row.dataset.workerState = workerFailed ? 'done' : 'working'
+                }
+                workerState.textContent = workerFailed ? '確認待ち' : '作業中'
+                workerReport.textContent = workerFailed
+                    ? '再現チェックの結果を Flow に渡せませんでした。ログを確認してください。'
+                    : '再現チェックを実行中 · scripts/repro.sh'
             }
             const show = (id: string) => {
                 const template = templates.get(id)
-                if (!template) {return}
-                stop()
+                if (!template) return
+                current = id
+                held = false
                 screen.replaceChildren(template.content.cloneNode(true))
                 screen.scrollTo(0, 0)
+                agent.scrollTo(0, 0)
+                flowTab.textContent = template.dataset.command!
                 measureWidth()
-                select.value = id
-                controlsFor()
-                announcement.textContent = select.selectedOptions[0]?.textContent ?? ''
+                renderAgent()
             }
-            select.addEventListener('change', () => show(select.value), { signal })
-            approval?.addEventListener('click', () => {
-                show('approved')
-                select.focus()
-            }, { signal })
-            timerButton.addEventListener('click', () => {
-                if (this.timer !== undefined) { stop(); return }
-                if (!canPlay()) {return}
-                timerButton.setAttribute('aria-pressed', 'true')
-                timerButton.textContent = 'カウントダウンを一時停止'
-                this.timer = window.setInterval(() => {
-                    const line = footer()
-                    const text = line?.textContent ?? ''
-                    const match = text.match(countdown)
-                    if (!line || !match) { stop(); return }
-                    const remaining = Number(match[1]) - 1
-                    if (remaining <= 0 && templates.has('ticking')) {
-                        show('ticking')
+            const move = (offset: number) => {
+                const index = (ids.indexOf(current) + offset + ids.length) % ids.length
+                selectTab('project', 'monitor')
+                show(ids[index]!)
+            }
+            for (const button of this.querySelectorAll<HTMLButtonElement>('[data-decision]')) {
+                button.addEventListener('click', () => {
+                    if (decisions?.hidden) return
+                    if (button.dataset.decision === 'hold') {
+                        held = true
+                        renderAgent()
+                        resume?.focus()
                         return
                     }
-                    line.textContent = text.replace(countdown, `次回まで ${Math.max(0, remaining)} 秒`)
-                    if (remaining <= 0) {stop()}
-                }, 1000)
+                    show(button.dataset.decision!)
+                    agent.focus({ preventScroll: true })
+                }, { signal })
+            }
+            resume?.addEventListener('click', () => {
+                held = false
+                renderAgent()
+                decisions?.querySelector('button')?.focus()
             }, { signal })
-            controlsFor()
+            this.querySelector('[data-prev]')?.addEventListener('click', () => move(-1), { signal })
+            this.querySelector('[data-next]')?.addEventListener('click', () => move(1), { signal })
+            renderAgent()
+            tabTools.hidden = false
             controls.hidden = false
             measureWidth()
         }
 
         disconnectedCallback() {
             this.lifecycle?.abort()
-            window.clearInterval(this.timer)
-            this.timer = undefined
         }
     }
     if (!customElements.get('flow-terminal')) {customElements.define('flow-terminal', FlowTerminal)}
@@ -137,127 +371,475 @@ const approvalEnabled = choices.some((scene) => scene.id === 'waiting') && choic
 
 <style>
 .flow-terminal {
+    --terminal-bg: #16161b;
+    --terminal-chrome: #23232a;
+    --terminal-line: #3c3c46;
+    --terminal-text: #e2e1e9;
+    --terminal-muted: #aaa9b8;
+    --terminal-prompt: #acd596;
+    --terminal-path: #a6bbf2;
+    --terminal-mono: 'SFMono-Regular', 'Cascadia Mono', 'DejaVu Sans Mono', 'Noto Sans Mono CJK JP', monospace;
+
     display: block;
-    max-width: 100%;
-    margin-block: 1.5rem;
-    color: #e4eaf3;
-    font-size: 0.875rem;
+    container-type: inline-size;
+    min-inline-size: 0;
+    margin-block: 1.4rem;
 }
 .flow-terminal figure {
     margin: 0;
+}
+@media (min-width: 71rem) {
+    .flow-terminal-wide {
+        margin-inline: calc((100% - min(77rem, 100vw - 3rem)) / 2);
+    }
+}
+.terminal-window {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    aspect-ratio: 16 / 9;
     overflow: hidden;
-    border: 1px solid #36465b;
-    border-radius: 12px;
-    background: #101722;
-    box-shadow: 0 6px 20px #10243e14;
-}
-.terminal-caption {
-    display: flex;
-    gap: .65rem;
-    align-items: center;
-    padding: .75rem 1rem;
-    background: #1b2636;
-    border-bottom: 1px solid #36465b;
-}
-.terminal-sample { margin-inline-start: auto; color: #acbbce; }
-.terminal-screen {
-    overflow: auto;
-    min-height: 14.5rem;
-    max-height: 27rem;
-    padding: 1rem;
-    scrollbar-color: #788ba4 #101722;
-    scrollbar-width: thin;
+    border: 1px solid var(--terminal-line);
+    border-radius: 11px;
+    background: var(--terminal-bg);
+    color: var(--terminal-text);
     color-scheme: dark;
+    box-shadow: 0 22px 56px -26px #08080df0, 0 7px 22px -12px #08080db0;
 }
-.terminal-screen :global(.terminal-frame) {
+.terminal-titlebar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-block-size: 2.1rem;
+    padding-inline: 4.75rem;
+    border-block-end: 1px solid #303039;
+    background: var(--terminal-chrome);
+    color: #c7c6d0;
+    font-size: 0.79rem;
+    font-weight: 550;
+}
+.terminal-lights {
+    position: absolute;
+    inset-inline-start: 0.8rem;
+    display: flex;
+    gap: 0.45rem;
+}
+.terminal-lights i {
+    inline-size: 0.72rem;
+    block-size: 0.72rem;
+    border: 1px solid #0003;
+    border-radius: 50%;
+    background: #ff6058;
+}
+.terminal-lights i:nth-child(2) { background: #febc2e; }
+.terminal-lights i:nth-child(3) { background: #28c840; }
+.terminal-panes {
+    display: grid;
+    grid-template-columns: 12.25rem minmax(0, 1fr);
+    min-block-size: 0;
+}
+.terminal-sidebar {
+    display: grid;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    min-inline-size: 0;
+    border-inline-end: 1px solid var(--terminal-line);
+    background: #1b1b24;
+    font: 0.73rem/1.4 var(--terminal-mono);
+}
+.terminal-sidebar-section {
+    padding: 0.45rem 0.35rem;
+    overflow: auto;
+}
+.terminal-sidebar-section + .terminal-sidebar-section {
+    border-block-start: 1px solid var(--terminal-line);
+}
+.terminal-sidebar-heading {
+    padding: 0.25rem 0.4rem 0.45rem;
+    color: var(--terminal-muted);
+    font-weight: 650;
+}
+.terminal-sidebar-item:not([hidden]) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.11rem 0.4rem;
+    inline-size: 100%;
+    min-block-size: 2.45rem;
+    padding: 0.3rem 0.4rem;
+    border: 0;
+    background: transparent;
+    color: var(--terminal-text);
+    font: inherit;
+    text-align: start;
+}
+.terminal-sidebar-item:not(:disabled) {
+    cursor: pointer;
+}
+.terminal-sidebar-item:hover:not(:disabled),
+.terminal-sidebar-item[aria-current="true"] {
+    background: #303043;
+}
+.terminal-sidebar-item small {
+    grid-column: 2;
+    color: var(--terminal-muted);
+    font-size: 0.69rem;
+}
+.terminal-sidebar-dot {
+    inline-size: 0.42rem;
+    block-size: 0.42rem;
+    border-radius: 50%;
+    background: var(--terminal-muted);
+}
+[data-monitor-state='blocked'] .terminal-sidebar-dot {
+    background: #f5d496;
+}
+[data-worker-state='working'] .terminal-sidebar-dot {
+    background: var(--terminal-prompt);
+}
+[data-worker-state='done'] .terminal-sidebar-dot {
+    background: var(--terminal-path);
+}
+.terminal-sidebar-item.terminal-worktree {
+    position: relative;
+    padding-inline-start: 1.3rem;
+}
+.terminal-worktree::before {
+    position: absolute;
+    inset-block-start: 0.05rem;
+    inset-inline-start: 0.57rem;
+    inline-size: 0.42rem;
+    block-size: 0.9rem;
+    border: solid var(--terminal-muted);
+    border-width: 0 0 1px 1px;
+    content: '';
+}
+.terminal-workspace-view {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-block-size: 0;
+    min-inline-size: 0;
+}
+.terminal-tabbar,
+.terminal-tabs,
+.terminal-tab-tools:not([hidden]) {
+    display: flex;
+    align-items: stretch;
+}
+.terminal-tabbar {
+    min-block-size: 1.95rem;
+    border-block-end: 1px solid var(--terminal-line);
+    background: #242431;
+    font: 0.76rem/1.4 var(--terminal-mono);
+}
+.terminal-tabbar button,
+.terminal-tabbar summary {
+    padding: 0.32rem 0.62rem;
+    border: 0;
+    background: transparent;
+    color: var(--terminal-muted);
+    font: inherit;
+}
+.terminal-tabbar :is(button, summary):not(:disabled) { cursor: pointer; }
+.terminal-tabs button {
+    border-inline-end: 1px solid var(--terminal-line);
+}
+.terminal-tabs button[aria-pressed='true'],
+.terminal-tabbar :is(button, summary):hover:not(:disabled) {
+    background: #333348;
+    color: var(--terminal-text);
+}
+.terminal-tabs button[aria-pressed='true'] {
+    box-shadow: inset 0 -2px var(--terminal-path);
+}
+.terminal-branch {
+    align-self: center;
+    min-inline-size: 0;
+    margin-inline-start: auto;
+    padding-inline: 0.6rem;
+    overflow: hidden;
+    color: var(--terminal-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.terminal-tab-tools details {
+    position: relative;
+}
+.terminal-tab-tools summary {
+    display: grid;
+    block-size: 100%;
+    place-items: center;
+    list-style: none;
+}
+.terminal-tab-tools summary::-webkit-details-marker {
+    display: none;
+}
+.terminal-pane-menu {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: calc(100% + 1px);
+    inset-inline-start: 0;
+    min-inline-size: max-content;
+    border: 1px solid var(--terminal-line);
+    background: #242431;
+}
+.terminal-pane-menu button:not([hidden]) {
+    display: block;
+    inline-size: 100%;
+    text-align: start;
+}
+.terminal-layout:not([hidden]),
+.terminal-monitor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+}
+.terminal-monitor {
+    grid-template-columns: clamp(11.75rem, 20%, 13.25rem) minmax(0, 1fr);
+}
+.terminal-layout[data-split='right'] {
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 29%);
+}
+.terminal-layout[data-split='right'] .terminal-extra-pane {
+    border-inline-start: 1px solid var(--terminal-line);
+}
+.terminal-layout[data-split='down'] {
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.terminal-layout[data-split='down'] .terminal-extra-pane {
+    border-block-start: 1px solid var(--terminal-line);
+}
+.worktree-path {
+    margin-block-start: 0;
+    color: var(--terminal-path);
+    overflow-wrap: anywhere;
+}
+.worker-progress {
+    margin-block-start: 0.6rem;
+    color: var(--terminal-prompt);
+}
+.terminal-split {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    min-inline-size: 0;
+}
+.terminal-split-agent {
+    border-inline-end: 1px solid var(--terminal-line);
+}
+.terminal-tab {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 1.8rem;
+    padding: 0.35rem 0.85rem;
+    border-block-end: 1px solid var(--terminal-line);
+    background: #202028;
+    color: var(--terminal-muted);
+    font: 0.77rem/1.4 var(--terminal-mono);
+}
+.terminal-split:focus-within .terminal-tab {
+    background: #2d2d3b;
+    color: var(--terminal-text);
+}
+.terminal-pane {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    padding: 0.8rem 1rem;
+    scrollbar-color: #666475 var(--terminal-bg);
+    scrollbar-width: thin;
+    font: 0.8rem/1.47 var(--terminal-mono);
+    font-variant-ligatures: none;
+}
+.terminal-pane :global(.terminal-frame) {
     margin: 0;
-    min-width: max-content;
+    inline-size: max-content;
     padding: 0;
     overflow: visible;
     background: transparent;
-    color: #e4eaf3;
-    font: .82rem/1.4 'DejaVu Sans Mono', 'Cascadia Mono', 'Menlo', 'Noto Sans Mono CJK JP', monospace;
-    font-variant-ligatures: none;
+    color: inherit;
+    font: inherit;
     white-space: pre;
 }
-.terminal-screen :global(.terminal-cells) {
+.terminal-pane :global(.terminal-cells) {
     display: inline-block;
     position: relative;
     width: calc(var(--cells) * 1ch);
     height: 1lh;
     vertical-align: top;
 }
-.terminal-screen :global(.terminal-border) { color: transparent; }
-.terminal-screen :global(.terminal-border svg) {
+.terminal-pane :global(.terminal-border) { color: transparent; }
+.terminal-pane :global(.terminal-border svg) {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     fill: none;
-    stroke: #8496ad;
+    stroke: #8e8da0;
     stroke-width: 1px;
     stroke-linecap: square;
     pointer-events: none;
 }
-.terminal-screen :global(.terminal-frame + .terminal-frame) { margin-top: 1.05rem; }
-.terminal-screen :global(.terminal-prompt) { color: #95dec7; font-weight: 700; }
-.terminal-screen :global(.ansi-bold) { font-weight: 700; }
-.terminal-screen :global(.ansi-dim) { opacity: .78; }
-.terminal-screen :global(.ansi-underline) { text-decoration: underline; text-underline-offset: .14em; }
-.terminal-screen :global(.ansi-gray) { color: #adbacd; }
-.terminal-screen :global(.ansi-yellow) { color: #f8ce72; }
-.terminal-screen :global(.ansi-blue) { color: #89b9ff; }
-.terminal-screen :global(.ansi-red) { color: #ffa5a4; }
-.terminal-screen :global(.ansi-green) { color: #8ce5ab; }
-.terminal-controls:not([hidden]) {
-    display: flex;
-    align-items: end;
-    flex-wrap: wrap;
-    gap: .55rem;
-    padding: .75rem 1rem;
-    border-bottom: 1px solid #36465b;
-    background: #1b2636;
+.terminal-pane :global(.terminal-path) { color: var(--terminal-path); }
+.terminal-pane :global(.terminal-prompt) { color: var(--terminal-prompt); }
+.terminal-pane :global(.ansi-bold) { font-weight: 700; }
+.terminal-pane :global(.ansi-dim) { opacity: 0.78; }
+.terminal-pane :global(.ansi-underline) { text-decoration: underline; text-underline-offset: 0.14em; }
+.terminal-pane :global(.ansi-gray) { color: var(--terminal-muted); }
+.terminal-pane :global(.ansi-yellow) { color: #f5d496; }
+.terminal-pane :global(.ansi-blue) { color: var(--terminal-path); }
+.terminal-pane :global(.ansi-red) { color: #f3a1a5; }
+.terminal-pane :global(.ansi-green) { color: var(--terminal-prompt); }
+.agent-user {
+    margin: 0;
+    color: var(--terminal-muted);
 }
-.terminal-select { display: grid; gap: .23rem; min-width: 0; }
-.terminal-controls select,
-.terminal-controls button {
-    min-height: 2.75rem;
-    padding: .35rem .7rem;
-    color: inherit;
-    background: #23334a;
-    border: 1px solid #536b88;
-    border-radius: 6px;
+.agent-reply {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 1ch;
+    margin-block: 1rem 0;
+    text-wrap: pretty;
+}
+.agent-reply > [aria-hidden] {
+    color: var(--terminal-path);
+}
+.agent-decisions:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-block-start: 0.7rem;
+}
+.agent-decisions button,
+.agent-resume {
+    min-block-size: 2.3rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--terminal-line);
+    border-radius: 4px;
+    background: #23232d;
+    color: var(--terminal-text);
     font: inherit;
-    max-width: 100%;
     cursor: pointer;
 }
-.terminal-controls :is(button, select):hover:not(:disabled) { border-color: #9cb8da; }
-.terminal-overflow:not([hidden]) {
-    margin: 0;
-    padding: 0.45rem 0.85rem;
-    border-top: 1px solid #36465b;
-    color: #acbbce;
-    background: #1b2636;
-    font-size: 0.8rem;
+.agent-decisions button:hover,
+.agent-resume:hover {
+    border-color: var(--terminal-path);
+    background: #2d2d3b;
 }
-@media (max-width: 32rem) {
-    .terminal-controls:not([hidden]) { padding: 0.65rem 0.75rem; }
-    .terminal-select { flex: 1 0 100%; }
-    .terminal-screen { padding: 0.75rem; min-height: 12rem; }
+.agent-resume {
+    margin-block-start: 0.7rem;
 }
-.terminal-controls button:disabled { opacity: .52; cursor: default; }
-.terminal-controls .terminal-approve:not(:disabled) {
-    color: #12251f;
-    background: #a8e6d0;
-    border-color: #a8e6d0;
-    font-weight: 700;
+.agent-output:not(:empty) {
+    margin-block-start: 0.7rem;
 }
-.flow-terminal :is(button, select, [tabindex]):focus-visible { outline: 2px solid #99d8ff; outline-offset: 2px; }
-.terminal-announcement {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+.agent-output :global(.terminal-frame) {
+    inline-size: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+.terminal-window :is(button, [tabindex]):focus-visible {
+    outline: 1px solid var(--terminal-path);
+    outline-offset: -1px;
+}
+.terminal-caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    padding-block-start: 0.6rem;
+    color: var(--sl-color-gray-2);
+    font-size: 0.78rem;
+}
+.terminal-vertical-hint {
+    display: none;
+}
+.terminal-controls:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-inline-start: auto;
+}
+.terminal-controls button {
+    min-block-size: 2.35rem;
+    max-inline-size: 100%;
+    padding: 0.25rem 0.55rem;
+    border: 1px solid var(--flow-border);
+    border-radius: 5px;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font: inherit;
+    cursor: pointer;
+}
+.terminal-controls button:hover {
+    border-color: var(--sl-color-text-accent);
+}
+.terminal-scenes:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+.terminal-scenes button {
+    inline-size: 2.35rem;
+    padding: 0;
+    font-size: 1.05rem;
+    line-height: 1;
+}
+.terminal-scenes [data-scene-label] {
+    min-inline-size: 9.5em;
+    color: var(--sl-color-white);
+    text-align: center;
+}
+@container (max-width: 46rem) {
+    .terminal-panes {
+        display: block;
+        overflow: auto;
+        scrollbar-color: #666475 var(--terminal-bg);
+        scrollbar-width: thin;
+    }
+    .terminal-workspace-view {
+        display: block;
+    }
+    .terminal-layout:not([hidden]),
+    .terminal-monitor {
+        grid-template-rows: auto;
+    }
+    .terminal-monitor {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .terminal-sidebar {
+        grid-template-rows: none;
+        border-inline-end: 0;
+        border-block-end: 1px solid var(--terminal-line);
+    }
+    .terminal-sidebar-section {
+        padding-block: 0.25rem;
+    }
+    .terminal-sidebar-heading {
+        padding-block-end: 0.1rem;
+    }
+    .terminal-sidebar-item:not([hidden]) {
+        min-block-size: 2.1rem;
+    }
+    .terminal-split-agent {
+        border-inline-end: 0;
+        border-block-end: 1px solid var(--terminal-line);
+    }
+    .terminal-pane { padding-inline: 0.7rem; }
+    .terminal-agent,
+    .terminal-single,
+    .terminal-extra-pane .terminal-pane {
+        min-block-size: 8rem;
+    }
+    .terminal-screen { max-block-size: 22rem; }
+    .terminal-layout[data-split='right'] {
+        grid-template-columns: minmax(0, 1fr) minmax(6rem, 27%);
+    }
+    .terminal-vertical-hint {
+        display: inline;
+    }
+}
+@media (max-width: 48rem) {
+    .terminal-controls:not([hidden]) { margin-inline-start: 0; }
 }
 </style>

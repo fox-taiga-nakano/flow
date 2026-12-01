@@ -18,6 +18,7 @@ export async function terminal(workflow, interval) {
         throw new Error('デモの承認シナリオをテンプレートの開始 gate に合わせてください')
     }
     const approve = gateAnswer(base.issue, gate, 'before')
+    const rejectionArgs = ['reject', String(base.issue), gate]
     const waiting = { ...base, stage, step: 'repro', status: 'waiting_gate', gate, answer: approve }
     const running = {
         ...base,
@@ -88,6 +89,7 @@ export async function terminal(workflow, interval) {
     }
     const frame = (patch, time = now) => runFrame({ ...model, ...patch }, view, time)
     const advanced = [done, remote, running]
+    const rejected = [done, remote, { ...base, stage: workflow.stage_store.rejected, step: 'repro', status: 'stopped' }]
     const notification = view.notification({
         issue: base.issue,
         title: `承認待ち: ${gate}`,
@@ -118,6 +120,12 @@ export async function terminal(workflow, interval) {
             command: 'flow run',
             ansi: frame({ rows: advanced, changed: changedFields(rows, advanced) }),
         },
+        {
+            id: 'rejected',
+            label: '却下後',
+            command: 'flow run',
+            ansi: frame({ rows: rejected, changed: changedFields(rows, rejected) }),
+        },
         { id: 'complete', label: '処理完了', command: 'flow run', ansi: frame({ rows: [done] }, now + 27000) },
         {
             id: 'error',
@@ -135,7 +143,10 @@ export async function terminal(workflow, interval) {
         { id: 'dry', label: '実行予定', command: 'flow tick --dry-run', ansi: await execute(['tick', '--dry-run']) },
     ]
     const approval = { command: approve, ansi: await execute(approve.split(' ').slice(1)) }
-    return { scenes, approval }
+    const rejection = { command: `flow ${rejectionArgs.join(' ')}`, ansi: await execute(rejectionArgs) }
+    const branch = workflow.steps.repro.workspace.branch.replaceAll('{issue}', String(base.issue))
+    const worktree = { branch, agent: running.agent, kind: workflow.steps.repro.agent.kind }
+    return { scenes, approval, rejection, issue: { number: base.issue, title: base.title }, worktree }
 }
 
 export const plainOutput = stripVTControlCharacters
