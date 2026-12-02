@@ -34,3 +34,8 @@ export class CommandError extends Error {
         this.details = details
     }
 }
+/**
+ * A failed read from the tracker (network, rate limit, GitHub outage). The Issue's step is not at fault, so the tick
+ * skips the Issue and reads again next tick instead of failing the step and spending an attempt.
+ */
+export class TrackerReadError extends CommandError {}

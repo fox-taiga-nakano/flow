@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
-import { CommandError } from './command-error.js'
+import { CommandError, TrackerReadError } from './command-error.js'
 import { resetDatabase } from './db-reset.js'
 import { Events } from './events.js'
 import { artifact, atomic, exists, mutex } from './files.js'
@@ -1075,7 +1075,14 @@ export class Orchestrator {
             }
             await this.save(s)
             await this.events.add(issue, s.step, on ? 'hold' : 'unhold', reason ?? (on ? 'hold' : 'unhold'))
-            await this.syncHold(s, (await this.a.tracker.getIssue(issue)) ?? undefined)
+            // A failed tracker read only delays applying the hold to the next tick.
+            const tracked = await this.a.tracker.getIssue(issue).catch((e: unknown) => {
+                if (e instanceof TrackerReadError) {
+                    return null
+                }
+                throw e
+            })
+            await this.syncHold(s, tracked ?? undefined)
             const stage = await this.a.stages.get(issue)
             if (on) {
                 return stage === this.workflow.stage_store.held ? 'held' : 'pending'
@@ -1341,6 +1348,10 @@ export class Orchestrator {
         try {
             if (error instanceof CommandError) {
                 await this.events.add(s.issue, s.step, 'command_error', String(error), error.details)
+            }
+            if (error instanceof TrackerReadError) {
+                // Leave the saved state as it is; the next tick reads the tracker again.
+                return
             }
             if (error instanceof WorkspaceBusyError) {
                 if (error instanceof IssueTabBusyError && !s.issueTabBusy) {

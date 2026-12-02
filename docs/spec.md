@@ -323,6 +323,8 @@ pr-verify スキルの worktree 側（手順 3〜10）で動作確認してく�
 
 1 回の tick で外部コマンドが失敗しても、他の Issue の処理は続ける。
 
+tracker の読み取り（`gh issue list`・`gh pr list`・`gh api graphql` など）の失敗は、通信の切断や GitHub 側の障害で起きるもので、step の失敗にしない。`command_error` のイベントだけを残し、その Issue の state.json は変えずに次の tick で読み直す（試行回数も使わない）。
+
 ## 6. 失敗とリトライ
 
 - 失敗の理由（`gone`・停止・`done_when` を満たさない・`result: failed`・コマンドの失敗）を `history` に残す

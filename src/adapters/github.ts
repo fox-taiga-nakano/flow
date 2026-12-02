@@ -1,4 +1,4 @@
-import { CommandError } from '../core/command-error.js'
+import { CommandError, TrackerReadError } from '../core/command-error.js'
 import { quote } from '../core/template.js'
 import type { Exec, Tracker, TrackerIssue, TrackerPR, Workflow } from '../core/types.js'
 
@@ -51,7 +51,14 @@ export class GitHubTracker implements Tracker {
         readonly main: string
     ) {}
     async read(command: string): Promise<string> {
-        return this.exec.run({ command, cwd: this.main, mutation: false })
+        try {
+            return await this.exec.run({ command, cwd: this.main, mutation: false })
+        } catch (error) {
+            if (error instanceof CommandError && !(error instanceof TrackerReadError)) {
+                throw new TrackerReadError(error.details.command, error.cause as Error)
+            }
+            throw error
+        }
     }
     private async readIssueBatch(command: string): Promise<string> {
         try {
