@@ -332,6 +332,7 @@ tracker の読み取り（`gh issue list`・`gh pr list`・`gh api graphql` な�
   同じ workspace を再利用し、プロンプトに `attempt` と `last_failure` を渡す
 - 待ち時間は `backoff_ms[n]`（n は 0 から数えたリトライの回数。1 回目のリトライは `backoff_ms[0]`）。配列より多いときは最後の値を使う
 - 上限なら `failed` にして通知する。`flow retry <issue>` で `attempt` を 0 に戻して `idle` にできる
+- 完了した step をやり直すときは `flow rewind <issue> <step>`。段階を step の `when_stage` に戻し、その step 以降（`steps` に書いた順）の `completed`・`effects`・承認・`attempt` を消して `idle` にする。開始の gate は改めて求める。対象外（`rejected`）・保留からも戻せる（`rejectedFromStage`・`heldFromStage` は消す）。`running` / `waiting_remote`・エージェントが動作中・`inflight` や DB リセットの結果待ちのときは失敗する。`when_stage` の無い step（PR で始まる step）には戻せない。Issue のディレクトリのファイルは消さない
 - 失敗しても、step の間だけ持つロック（`db:*`）は必ず解放する。`slot:N` は worktree を削除するまで持つ（7 章）
 
 ## 7. ロック

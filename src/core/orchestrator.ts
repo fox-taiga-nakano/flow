@@ -1956,6 +1956,87 @@ export class Orchestrator {
         }
         await this.a.runner.focusTab(tabId)
     }
+    /** Make `steps` runnable again from attempt 1: forget their completion, effects and approvals. */
+    private restart(s: State, steps: string[]): void {
+        s.attempt = 0
+        s.startedAt = null
+        s.status = 'idle'
+        s.completed = s.completed.filter((x) => !steps.includes(x))
+        // effects の key は `<step>:<attempt>:...`。attempt を 0 に戻すと前回の試行と key が衝突し、
+        // 初回プロンプトなどが「送信済み」と見なされて飛ばされる。step の実行済み記録も一緒に戻す。
+        s.effects = s.effects.filter((x) => !steps.some((step) => x.startsWith(`${step}:`)))
+        s.resultReminder = false
+        s.nextRetryAt = null
+        s.approvals = []
+        delete s.dbReset
+        delete s.pendingResult
+        delete s.continuation
+        delete s.approvedGate
+        delete s.launchPending
+        delete s.initialPrompt
+        if (!s.inflight) {
+            delete s.baseChange
+        }
+        delete s.baseAccepted
+        if (s.step && this.workflow.steps[s.step]?.remote) {
+            s.remoteRetry = true
+        }
+    }
+    /**
+     * `flow rewind`: go back to a step that already finished (e.g. redo repro after the scope grew).
+     * The Issue returns to the step's when_stage, and the step and every later step become runnable again.
+     * Issue-directory files are kept, so the agent continues from them.
+     */
+    async rewind(issue: number, target: string, reason?: string): Promise<string> {
+        const names = Object.keys(this.workflow.steps)
+        const step = this.workflow.steps[target]
+        if (!step) {
+            throw new Error(`step がありません: ${target}（${names.join('・')}）`)
+        }
+        if (!step.when_stage) {
+            throw new Error(`${target} は段階で始まる step ではないため戻せません`)
+        }
+        const stage = step.when_stage
+        await mutex(this.paths.tickPid, async () => {
+            this.a.stages.beginTick?.()
+            const s = await this.states.read(issue)
+            if (!s) {
+                throw new Error('state.json がありません')
+            }
+            if (['running', 'waiting_remote'].includes(s.status) || (await this.busy(s))) {
+                throw new Error('step の実行中は戻せません。終わるのを待つか flow stop してから戻してください')
+            }
+            if (s.inflight || s.dbReset) {
+                throw new Error('結果が分からない操作があります。先に flow status で確認してください')
+            }
+            if (s.agent || s.worker) {
+                await this.stopAndClose(s)
+            }
+            await this.release(s)
+            const from = (await this.a.stages.get(issue)) ?? this.workflow.stage_store.initial
+            delete s.rejectedFromStage
+            delete s.heldFromStage
+            delete s.remoteRetry
+            s.gate = null
+            s.agent = null
+            s.step = target
+            this.restart(s, names.slice(names.indexOf(target)))
+            // Save first: issue:mark moves the whole Issue directory, state.json included.
+            await this.save(s)
+            await this.a.stages.ensure(issue)
+            await this.a.stages.set(issue, stage)
+            s.history.push({
+                step: target,
+                attempt: 0,
+                result: 'rewind',
+                reason: reason ?? `${from} から ${target} に戻した`,
+                at: this.now().toISOString(),
+            })
+            await this.save(s)
+            await this.events.add(issue, target, 'rewind', `${from} → ${stage}${reason ? `（${reason}）` : ''}`)
+        })
+        return stage
+    }
     async control(
         issue: number,
         action: 'approve' | 'reject' | 'retry' | 'stop',
@@ -2022,32 +2103,7 @@ export class Orchestrator {
                         delete s.rejectedFromStage
                         delete s.heldFromStage
                     }
-                    s.attempt = 0
-                    s.startedAt = null
-                    s.status = 'idle'
-                    s.completed = s.completed.filter((x) => x !== s.step)
-                    // effects の key は `<step>:<attempt>:...`。attempt を 0 に戻すと前回の試行と key が衝突し、
-                    // 初回プロンプトなどが「送信済み」と見なされて飛ばされる。step の実行済み記録も一緒に戻す。
-                    if (s.step) {
-                        const prefix = `${s.step}:`
-                        s.effects = s.effects.filter((x) => !x.startsWith(prefix))
-                        s.resultReminder = false
-                    }
-                    s.nextRetryAt = null
-                    s.approvals = []
-                    delete s.dbReset
-                    delete s.pendingResult
-                    delete s.continuation
-                    delete s.approvedGate
-                    delete s.launchPending
-                    delete s.initialPrompt
-                    if (!s.inflight) {
-                        delete s.baseChange
-                    }
-                    delete s.baseAccepted
-                    if (s.step && this.workflow.steps[s.step]?.remote) {
-                        s.remoteRetry = true
-                    }
+                    this.restart(s, s.step ? [s.step] : [])
                 } else {
                     if (s.agent || s.worker) {
                         await this.stopAndClose(s)

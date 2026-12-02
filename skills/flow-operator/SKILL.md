@@ -84,6 +84,7 @@ gateには、WORKFLOW.mdのstepが決めるものと、flow本体が立てるも
 - `launch_recovery` / `operation_recovery` はペイン・GitHubなどで実行結果を確かめる。プロンプトの自動再送やEnterの連打をせず、`applied` / `retry` をユーザーに判断してもらう。確認できない点を示す。
 - 「保留」と頼まれたら `flow hold <番号> --reason "<理由>"` を使う。GitHubの保留ラベル（`tracker.hold_labels`）は付けず、`reject` や段階・state.jsonの手書きで代用しない。動いているstepは止めず、その終了後に保留の段階になる。再開は `flow unhold <番号>`。
 - 人が保留ラベルを付けたIssueも同じく保留になり、ラベルが外れると元の段階から再開する。保留中のIssueには承認を案内しない。ラベルの付け外しは主エージェントからは行わず、ユーザーに伝える。
+- 完了したstep（再現など）をやり直すよう頼まれたら `flow rewind <番号> <step> --reason "<理由>"` を使う。`flow issue mark` で段階を戻したり、`reject` で外したりしない。戻すと開始の承認から始まることを伝える。
 - 段階がずれた・`retry` で戻せないなど、flowのコマンドで直せない状態になったら、state.jsonやIssueのディレクトリを自分で直さず、状況を示してユーザーに聞く。
 - flowのエージェントにはstepの手順に無い操作（段階の変更・コミット・push・Issue/PRの更新など）を頼まない。ガード（`## prompt: guard`）があればエージェントは断るので、flowの操作（approve・reject・retryなど）で進める。
 - 承認したのに「次のtickで〜」のまま進まないときは、そのworktreeの `agent` タブにflowの外で起動したエージェントが残っていないかを `herdr pane list --workspace <id>` で最初に確かめる。flowは人や別セッションのエージェントがいるworkspaceを使用中とみなして待つ。見つけたらユーザーに伝え、終了するかを判断してもらう。

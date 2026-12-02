@@ -187,6 +187,7 @@ worktree を使う step は、worktree の `agent` タブで `flow-<step>-<番�
 | 今どうなっているか知りたい                                                   | `flow status`（一覧）、`flow status <番号>`（詳細）、`flow logs <番号>`（経緯）                                            |
 | flow の外で段階が先に進んだ                                                  | `flow stop <番号>` → `flow retry <番号>` → 次の tick で今の段階から続く。段階を書き換える承認（`issue_push` など）はしない |
 | 失敗してリトライの上限に達した（`failed`）                                   | `flow logs <番号>` で原因を見て、直したら `flow retry <番号>`                                                              |
+| 完了した step（再現など）をやり直したい                                      | `flow rewind <番号> <step> --reason "<理由>"`。段階を戻し、その step 以降を最初から。対象外にした Issue も戻せる           |
 | 起動・コマンドの結果が分からない（`launch_recovery` / `operation_recovery`） | ペインや GitHub で実際の結果を確かめ、済んでいたら `--choice applied`、やり直すなら `--choice retry`                       |
 | 人が作った worktree を使おうとして止まった（`adopt_workspace`）              | flow に任せてよければ `flow approve <番号> adopt_workspace`                                                                |
 | エージェントを止めたい                                                       | `flow stop <番号>`（flow が起動したエージェントだけ。worktree は消さない）                                                 |

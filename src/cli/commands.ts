@@ -297,6 +297,16 @@ export function createProgram(services: CliServices): Command {
             )
         })
 
+    command('rewind')
+        .argument('<issue>', '正の Issue 番号', positiveInteger)
+        .argument('<step>', '戻す先の step（例: repro）')
+        .option('--reason <理由>', '履歴に残す理由')
+        .action(async (issue: number, step: string, options: { reason?: string }) => {
+            const o = await services.open(false)
+            const stage = await o.rewind(issue, step, options.reason)
+            await wakeRun(services.paths)
+            services.output(view.result(`#${issue} を ${step}（段階: ${stage}）に戻しました。開始の承認から始めます`))
+        })
     command('hold')
         .argument('<issue>', '正の Issue 番号', positiveInteger)
         .option('--reason <理由>', '履歴に残す保留の理由')

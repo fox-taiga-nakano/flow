@@ -121,6 +121,18 @@ export const cliNotes = {
         { issue },
         { '--reason': reason }
     ),
+    rewind: entry(
+        '完了した step（再現など）をやり直したいときに使います。retry は今の step だけを戻します。',
+        '段階を指定した step の when_stage に戻し、その step 以降の完了の印・承認・試行回数を消します。対象外（reject 済み）からも戻せます。動いている step や結果の分からない操作があるときは失敗します。Issue のディレクトリのファイルは残すので、エージェントは前の成果物から続けます。',
+        'flow rewind 123 repro --reason "対象の画面が増えた"',
+        '✔ #123 を repro（段階: 未着手）に戻しました。開始の承認から始めます',
+        'retry',
+        { issue, step: '戻す先の step 名の文字列。WORKFLOW.md の steps のうち when_stage のあるもの。例は `repro`。' },
+        {
+            '--reason':
+                '履歴に保存する理由の文字列。空白を含む場合は引用符で囲みます。例は `--reason "対象の画面が増えた"`。',
+        }
+    ),
     hold: entry(
         'GitHub にラベルを付けずに Issue を一時的に止めるときに使います。',
         '保留の印を state.json に立て、保留ラベルと同じ扱いにします。開始の承認待ちと待機中はすぐ、動いている Step と終わりの承認待ちはその終了後に段階を held へ変更します。対象外の Issue には使えません。',

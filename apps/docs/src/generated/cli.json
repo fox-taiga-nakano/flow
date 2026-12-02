@@ -32,7 +32,7 @@
         "conflicts": []
       }
     ],
-    "help": "使い方: flow [オプション] [コマンド]\n\nIssue の各段階を進めるオーケストレーター\n\nオプション:\n  --project <path>                     対象プロジェクト（既定: カレントディレクトリ）\n  --json                               状態を JSON で表示（コマンド省略時は status）\n  -h, --help                           ヘルプを表示\n\nコマンド一覧:\n  tick [オプション]                    tick を1回実行\n  run [オプション]                     tick を定期実行（Ctrl+C で終了）\n  status [オプション] [issue]          状態・承認待ちを表示\n  approve [オプション] <issue> [gate]  gate を承認\n  reject [オプション] <issue> [gate]   対象外にして停止（gate 省略可）\n  retry <issue>                        試行回数を戻して再開\n  stop [オプション] <issue>            所有するエージェントを停止\n  hold [オプション] <issue>            今の step の終了後に保留（ラベル不要）\n  unhold <issue>                       flow hold の保留を外して再開\n  answer <issue> <text>                agent の質問に回答\n  open <issue>                         Issue のタブを表示\n  watch [オプション]                   本番ログの承認待ち・エラーを待って JSON で表示\n  issue                                Issue のディレクトリと段階を扱う（WORKFLOW.md から呼ぶ）\n  wt                                   herdr の worktree を扱う（WORKFLOW.md から呼ぶ）\n  lock                                 資源ロックを取得・解放・表示\n  logs [オプション] [issue]            イベントログを表示\n  init                                 テンプレートから WORKFLOW.md・worktree の設定・スキルを作る\n  validate                             WORKFLOW.md の設定を検証\n  help [コマンド]                      コマンドの使い方を表示\n"
+    "help": "使い方: flow [オプション] [コマンド]\n\nIssue の各段階を進めるオーケストレーター\n\nオプション:\n  --project <path>                     対象プロジェクト（既定: カレントディレクトリ）\n  --json                               状態を JSON で表示（コマンド省略時は status）\n  -h, --help                           ヘルプを表示\n\nコマンド一覧:\n  tick [オプション]                    tick を1回実行\n  run [オプション]                     tick を定期実行（Ctrl+C で終了）\n  status [オプション] [issue]          状態・承認待ちを表示\n  approve [オプション] <issue> [gate]  gate を承認\n  reject [オプション] <issue> [gate]   対象外にして停止（gate 省略可）\n  retry <issue>                        試行回数を戻して再開\n  stop [オプション] <issue>            所有するエージェントを停止\n  rewind [オプション] <issue> <step>   完了した step に戻してやり直す\n  hold [オプション] <issue>            今の step の終了後に保留（ラベル不要）\n  unhold <issue>                       flow hold の保留を外して再開\n  answer <issue> <text>                agent の質問に回答\n  open <issue>                         Issue のタブを表示\n  watch [オプション]                   本番ログの承認待ち・エラーを待って JSON で表示\n  issue                                Issue のディレクトリと段階を扱う（WORKFLOW.md から呼ぶ）\n  wt                                   herdr の worktree を扱う（WORKFLOW.md から呼ぶ）\n  lock                                 資源ロックを取得・解放・表示\n  logs [オプション] [issue]            イベントログを表示\n  init                                 テンプレートから WORKFLOW.md・worktree の設定・スキルを作る\n  validate                             WORKFLOW.md の設定を検証\n  help [コマンド]                      コマンドの使い方を表示\n"
   },
   {
     "id": "tick",
@@ -283,6 +283,46 @@
       }
     ],
     "help": "使い方: flow stop [オプション] <issue>\n\n所有するエージェントを停止\n\n引数:\n  issue            正の Issue 番号\n\nオプション:\n  --reason <理由>  停止の理由\n  -h, --help       ヘルプを表示\n"
+  },
+  {
+    "id": "rewind",
+    "name": "flow rewind",
+    "aliases": [],
+    "summary": "完了した step に戻してやり直す",
+    "syntax": "flow rewind [options] <issue> <step>",
+    "args": [
+      {
+        "name": "issue",
+        "description": "正の Issue 番号",
+        "required": true,
+        "variadic": false
+      },
+      {
+        "name": "step",
+        "description": "戻す先の step（例: repro）",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "id": "--reason",
+        "flags": "--reason <理由>",
+        "description": "履歴に残す理由",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--help",
+        "flags": "-h, --help",
+        "description": "ヘルプを表示",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      }
+    ],
+    "help": "使い方: flow rewind [オプション] <issue> <step>\n\n完了した step に戻してやり直す\n\n引数:\n  issue            正の Issue 番号\n  step             戻す先の step（例: repro）\n\nオプション:\n  --reason <理由>  履歴に残す理由\n  -h, --help       ヘルプを表示\n"
   },
   {
     "id": "hold",
