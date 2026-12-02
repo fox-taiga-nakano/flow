@@ -20,8 +20,16 @@ while IFS= read -r -d '' -u 3 pat; do
       mkdir -p "$dest/$(dirname "$f")" && cp -a "$f" "$dest/$f" && echo "copied: $f/"
     else
       [ ! -d "$f" ] || { echo "skip: $f はディレクトリです (ディレクトリごとコピーするなら末尾に / を付ける)" >&2; continue; }
-      mkdir -p "$dest/$(dirname "$f")" && cp -p "$f" "$dest/$f" && echo "copied: $f"
-      # コピーした mise の設定ファイルは untrusted なので trust する
+      # メインでリンクのファイル (dotdev の実体へのリンクなど) はリンクのままにし、実体のファイル (.env.local など worktree ごとに値が変わるもの) はコピーする。
+      # リンクは絶対パスにして張る (相対リンクだと worktree で壊れる)。置き先に前回のコピーやリンクが残っていても、リンク先を書き換えないよう先に消す
+      rm -f "${dest:?}/$f"
+      mkdir -p "$dest/$(dirname "$f")"
+      if [ -L "$f" ]; then
+        ln -s "$(readlink -f -- "$f")" "$dest/$f" && echo "linked: $f"
+      else
+        cp -p "$f" "$dest/$f" && echo "copied: $f"
+      fi
+      # コピー (リンクの場合は張ったリンク) の mise の設定ファイルは untrusted なので trust する
       case "$(basename "$f")" in mise*.toml | .mise*.toml) mise trust --quiet "$dest/$f" ;; esac
     fi
   done

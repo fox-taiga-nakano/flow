@@ -2,7 +2,7 @@
 # flow wt <コマンド> (tools/wt/*) の共通処理。各スクリプトが source する
 #
 # 設定はメインのチェックアウトの .herdr/worktree.json (flow を使わない worktree のツールとも共有できる。worktree からも常にメイン側を読む)。項目はすべて省略可。
-#   sync       メインから worktree にコピーするパスの配列 (glob 可。末尾 / はディレクトリごと置き換え)
+#   sync       メインから worktree にコピーするパスの配列 (glob 可。末尾 / はディレクトリごと置き換え)。メインでリンクのファイルはリンクのまま、実体のファイルはコピーする
 #   slot_step  ポート = port + slot × slot_step (slot はメイン 0、worktree 1〜9。<worktree>/.ports.env の PORT_SLOT)
 #   services   { "<名前>": { "port": <既定ポート>, "cmd": "<wt:serve で起動するコマンド (任意)>" } }
 #   env_files  [{ "file", "key", "value" }]。value の {サービス名} をそのサービスのポートに置き換えて書き込む
