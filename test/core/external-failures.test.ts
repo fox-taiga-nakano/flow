@@ -2,8 +2,9 @@ import { promises as fs } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { ShellExec } from '../../src/adapters/exec.js'
+import { GitHubTracker } from '../../src/adapters/github.js'
 import { parseAgents, parseWorkspaces } from '../../src/adapters/herdr.js'
-import { CommandError } from '../../src/core/command-error.js'
+import { CommandError, TrackerReadError } from '../../src/core/command-error.js'
 import { harness, starts } from '../helpers.js'
 
 const dirs: string[] = []
@@ -113,4 +114,40 @@ it('records command diagnostics for a failed reject even without a state file', 
     vi.mocked(h.a.stages.get).mockRejectedValueOnce(error)
     await expect(h.o.control(1, 'reject')).rejects.toThrow('permission denied')
     expect((await h.o.events.read(1)).find((e) => e.event === 'command_error')?.commandFailure?.exitCode).toBe(8)
+})
+it('skips an Issue on a tracker read failure without failing the step or spending an attempt', async () => {
+    const h = await setup()
+    const error = new TrackerReadError(
+        'gh pr list --state all',
+        Object.assign(new Error('failed'), { code: 1, stderr: 'net/http: TLS handshake timeout' })
+    )
+    // One tick shares one PR snapshot, so every read in that tick fails the same way.
+    const find = vi.mocked(h.a.tracker.findPullRequests)
+    const ok = find.getMockImplementation()!
+    find.mockRejectedValue(error)
+    await h.o.tick()
+    find.mockImplementation(ok)
+    const s = await h.o.states.read(1)
+    expect(s?.history ?? []).toEqual([])
+    expect(s?.status ?? 'idle').toBe('idle')
+    expect(starts(h.a)).toHaveLength(0)
+    expect((await h.o.events.read(1)).find((e) => e.event === 'command_error')?.commandFailure?.stderr).toBe(
+        'net/http: TLS handshake timeout'
+    )
+    await h.o.tick()
+    expect(starts(h.a)).toHaveLength(1)
+    expect((await h.o.states.read(1))?.attempt).toBe(1)
+})
+it('wraps command failures from GitHub reads as tracker read failures', async () => {
+    const failure = new CommandError('gh pr list', Object.assign(new Error('failed'), { code: 1, stderr: 'TLS' }))
+    const tracker = new GitHubTracker(
+        { run: vi.fn(async () => Promise.reject(failure)) } as unknown as ConstructorParameters<
+            typeof GitHubTracker
+        >[0],
+        { query: {}, exclude_labels: [] } as unknown as ConstructorParameters<typeof GitHubTracker>[1],
+        '/tmp'
+    )
+    const error = await tracker.read('gh pr list').catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(TrackerReadError)
+    expect((error as TrackerReadError).details).toMatchObject({ command: 'gh pr list', exitCode: 1, stderr: 'TLS' })
 })

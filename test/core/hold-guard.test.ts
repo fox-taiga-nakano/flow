@@ -108,6 +108,85 @@ describe('hold label', () => {
     })
 })
 
+describe('flow hold', () => {
+    it('holds without a label and resumes from the original stage on unhold', async () => {
+        const h = await setup({ stage: '再現済' })
+        await h.o.tick()
+        await h.o.control(1, 'stop')
+        await h.o.control(1, 'retry')
+        expect((await h.o.states.read(1))?.status).toBe('idle')
+        vi.mocked(h.a.runner.start).mockClear()
+        expect(await h.o.hold(1, true, '先方確認中')).toBe('held')
+        expect(h.stages.get(1)).toBe('保留')
+        expect(h.candidates[0]!.labels).toEqual([])
+        expect(await h.o.states.read(1)).toMatchObject({
+            status: 'stopped',
+            heldFromStage: '再現済',
+            holdRequested: true,
+        })
+        await h.make().tick()
+        expect(h.stages.get(1)).toBe('保留')
+        expect(h.a.runner.start).not.toHaveBeenCalled()
+        expect(await h.o.hold(1, false)).toBe('resumed')
+        expect(h.stages.get(1)).toBe('再現済')
+        const s = await h.o.states.read(1)
+        expect(s?.holdRequested).toBeUndefined()
+        expect(s?.heldFromStage).toBeUndefined()
+        await h.make().tick()
+        expect((await h.o.states.read(1))?.status).toBe('running')
+    })
+    it('waits for a running step, then holds before the next step', async () => {
+        const h = await setup()
+        await h.o.tick()
+        expect(await h.o.hold(1, true)).toBe('pending')
+        expect(h.stages.get(1)).toBe('未着手')
+        expect((await h.o.states.read(1))?.status).toBe('running')
+        vi.mocked(h.a.runner.status).mockResolvedValue('done')
+        await h.result(1)
+        for (const f of h.workflow.steps.repro!.done_when!.files!) {
+            await h.file(1, f)
+        }
+        await h.o.tick()
+        await h.o.control(1, 'approve')
+        expect(h.stages.get(1)).toBe('再現済')
+        await h.o.tick()
+        expect(h.stages.get(1)).toBe('保留')
+        expect(starts(h.a)).toHaveLength(1)
+    })
+    it('holds a start gate at once and asks for it again after unhold', async () => {
+        const h = await setup()
+        h.workflow.gates.start = 'manual'
+        await h.o.tick()
+        expect((await h.o.states.read(1))?.gate?.name).toBe('start')
+        expect(await h.o.hold(1, true)).toBe('held')
+        expect(await h.o.states.read(1)).toMatchObject({ status: 'stopped', gate: null, heldFromStage: '未着手' })
+        await h.o.hold(1, false)
+        await h.o.tick()
+        expect((await h.o.states.read(1))?.gate?.name).toBe('start')
+        expect(h.a.runner.start).not.toHaveBeenCalled()
+    })
+    it('stays held on unhold while a hold label remains', async () => {
+        const h = await setup({ stage: '再現済' })
+        await h.o.tick()
+        await h.o.control(1, 'stop')
+        await h.o.control(1, 'retry')
+        await h.o.hold(1, true)
+        label(h, ['保留'])
+        expect(await h.o.hold(1, false)).toBe('labelled')
+        expect(h.stages.get(1)).toBe('保留')
+        label(h, [])
+        await h.o.tick()
+        expect(h.stages.get(1)).toBe('再現済')
+    })
+    it('refuses rejected Issues and unhold without hold', async () => {
+        const h = await setup({ stage: '再現済' })
+        await h.o.tick()
+        await expect(h.o.hold(1, false)).rejects.toThrow('flow hold されていません')
+        await h.o.control(1, 'reject')
+        await expect(h.o.hold(1, true)).rejects.toThrow('対象外の Issue は保留にできません')
+    })
+})
+
 describe('guard system prompt', () => {
     it('gives the agent the rendered guard as a system prompt file', async () => {
         const h = await setup()

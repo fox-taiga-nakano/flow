@@ -161,7 +161,7 @@ interface Notifier {
 ```
 
 - オーケストレーターは、`result.json` と段階の `done_when`（4 章）の**両方**で判定する。`result.json` が `ok` でも `done_when` を満たさなければ失敗扱いにする
-- エージェントが `idle` / `done` なのに `result.json` が無いときは、1 回だけ「result.json を書いてください」と `prompt` する。それでも無ければ失敗扱い
+- エージェントが `idle` / `done` なのに `result.json` が無いときは、1 回だけ「result.json を書いてください」と `prompt` する。それでも無ければ失敗にはせず（試行回数を使ってエージェントを起動し直しても、止まった理由は分からないため）、`agent_question` の gate にして人にペインを確認してもらう。エージェントが再び `working` になれば `running` に戻る
 
 ## 4. WORKFLOW.md
 
@@ -173,7 +173,7 @@ tracker:
   kind: github
   query: { assignee: '@me', state: open } # gh issue list に渡す条件
   exclude_labels: []
-  hold_labels: [保留] # このラベルの Issue は今の step の終了後に held へ（8 章）
+  hold_labels: [保留] # このラベルの Issue（または flow hold した Issue）は今の step の終了後に held へ（8 章）
 stage_store:
   kind: dirs
   initial: 未着手
@@ -323,6 +323,8 @@ pr-verify スキルの worktree 側（手順 3〜10）で動作確認してく�
 
 1 回の tick で外部コマンドが失敗しても、他の Issue の処理は続ける。
 
+tracker の読み取り（`gh issue list`・`gh pr list`・`gh api graphql` など）の失敗は、通信の切断や GitHub 側の障害で起きるもので、step の失敗にしない。`command_error` のイベントだけを残し、その Issue の state.json は変えずに次の tick で読み直す（試行回数も使わない）。
+
 ## 6. 失敗とリトライ
 
 - 失敗の理由（`gone`・停止・`done_when` を満たさない・`result: failed`・コマンドの失敗）を `history` に残す
@@ -330,6 +332,7 @@ pr-verify スキルの worktree 側（手順 3〜10）で動作確認してく�
   同じ workspace を再利用し、プロンプトに `attempt` と `last_failure` を渡す
 - 待ち時間は `backoff_ms[n]`（n は 0 から数えたリトライの回数。1 回目のリトライは `backoff_ms[0]`）。配列より多いときは最後の値を使う
 - 上限なら `failed` にして通知する。`flow retry <issue>` で `attempt` を 0 に戻して `idle` にできる
+- 完了した step をやり直すときは `flow rewind <issue> <step>`。段階を step の `when_stage` に戻し、その step 以降（`steps` に書いた順）の `completed`・`effects`・承認・`attempt` を消して `idle` にする。開始の gate は改めて求める。対象外（`rejected`）・保留からも戻せる（`rejectedFromStage`・`heldFromStage` は消す）。`running` / `waiting_remote`・エージェントが動作中・`inflight` や DB リセットの結果待ちのときは失敗する。`when_stage` の無い step（PR で始まる step）には戻せない。Issue のディレクトリのファイルは消さない
 - 失敗しても、step の間だけ持つロック（`db:*`）は必ず解放する。`slot:N` は worktree を削除するまで持つ（7 章）
 
 ## 7. ロック
@@ -360,7 +363,7 @@ flow は、**自分で作った worktree と、自分で起動したエージェ
   あわせて段階を `WORKFLOW.md` の `stage_store.rejected`（example-app では `対象外`）に変える。Issue のディレクトリがまだ無いとき（dry-run で予定しただけの Issue など）は、
   `stageStore.ensure()` で作ってから変える（エラーで止めない）。`flow retry` で再開するときは、却下する前の段階に戻す（state.json に記録しておく）
 - `stage_store.rejected` の段階は、どの step の `when_stage` にも書かない（flow が割り振らない）
-- **保留**：候補の Issue に `tracker.hold_labels` のラベルがあると、今の step が終わるのを待ってから（`idle`、または開始の承認待ちでまだ何も動いていないとき）段階を `stage_store.held`（`保留`）にして `stopped` にする。動いているエージェント・Copilot・step の終わりの承認待ちは止めない。元の段階は state.json の `heldFromStage` に記録し、ラベルが外れたら元の段階に戻して同じ tick で再開する（開始の承認は改めて求める）。保留中の `flow retry` は元の段階に戻す（ラベルが残っていれば次の tick でまた保留になる）。保留中の `flow reject` は保留の前の段階を `rejectedFromStage` に記録する。`held` は `initial`・`rejected`・`when_stage` と別の名前にする
+- **保留**：候補の Issue に `tracker.hold_labels` のラベルがあると、今の step が終わるのを待ってから（`idle`、または開始の承認待ちでまだ何も動いていないとき）段階を `stage_store.held`（`保留`）にして `stopped` にする。動いているエージェント・Copilot・step の終わりの承認待ちは止めない。元の段階は state.json の `heldFromStage` に記録し、ラベルが外れたら元の段階に戻して同じ tick で再開する（開始の承認は改めて求める）。保留中の `flow retry` は元の段階に戻す（ラベルが残っていれば次の tick でまた保留になる）。保留中の `flow reject` は保留の前の段階を `rejectedFromStage` に記録する。`flow hold <issue>` はラベルの代わりに state.json の `holdRequested` を立て、ラベルと同じ扱いで保留にする（GitHub は変更しない。動いている step はその終了後、それ以外はすぐ）。`flow unhold <issue>` は `holdRequested` を外し、ラベルも無ければ元の段階に戻して再開する。対象外の Issue は `flow hold` できない。`held` は `initial`・`rejected`・`when_stage` と別の名前にする
 - `ng_action` の承認は、選択肢を付ける：`flow approve <issue> ng_action --choice copilot|self|stop`
   - `copilot`：検証の結果を PR にコメントして Copilot に直させる（コメントの本文は verify のエージェントが書いた `ng-comment.md`）。段階は「修正中」に戻す
   - `self`：何もせず `stopped`（人が直す）

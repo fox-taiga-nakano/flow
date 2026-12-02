@@ -103,6 +103,7 @@ export function checkState(s: State, issue: number, steps?: Workflow['steps'], n
         (s.base !== undefined && (typeof s.base !== 'string' || !s.base.trim())) ||
         (s.rejectedFromStage !== undefined &&
             (typeof s.rejectedFromStage !== 'string' || !s.rejectedFromStage.trim())) ||
+        (s.holdRequested !== undefined && typeof s.holdRequested !== 'boolean') ||
         (s.baseAccepted !== undefined && typeof s.baseAccepted !== 'string') ||
         (s.baseChange !== undefined &&
             (typeof s.baseChange.signature !== 'string' ||

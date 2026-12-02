@@ -141,7 +141,7 @@ steps:
 - MAIN={vars.main} / WT={ws.path} / slot={ws.slot}
 - Issue ディレクトリ: {issue_dir}（段階名でパスが変わるので、都度 `flow issue dir {issue.number}` で引き直す）
 - 試行: {attempt}。2 回目以降は repro.md の「進捗」から続ける。前回の失敗: {last_failure}
-- 終わったら {flow_dir}/result-repro-{attempt}.json を仕様書 3.3 の形（result: ok/ng/blocked/failed、summary、needs、artifacts の配列）で書く。人に聞きたいことがあれば result: blocked にして needs に書く。
+- 終わったら {flow_dir}/result-repro-{attempt}.json を仕様書 3.3 の形（result: ok/ng/blocked/failed、summary は 3 行まで、needs は文字列（配列にしない）、artifacts は文字列の配列）で書く。人に聞きたいことがあれば result: blocked にして needs に書く。
 - flow/state.json は書き換えない。公開する操作は flow の承認まで待つ。
 
 ## prompt: refine
@@ -152,7 +152,7 @@ steps:
 - MAIN={vars.main} / 作業場所={ws.path} / Issue ディレクトリ={issue_dir}
 - 試行: {attempt}。前回の失敗: {last_failure}
 - `flow issue push` は実行しない。承認後に flow が実行する。Copilot のアサインも flow が行う。
-- 終わったら {flow_dir}/result-refine-{attempt}.json を仕様書 3.3 の形（result: ok/ng/blocked/failed、summary、needs、artifacts の配列）で書く。人に聞きたいことがあれば result: blocked にして needs に書く。
+- 終わったら {flow_dir}/result-refine-{attempt}.json を仕様書 3.3 の形（result: ok/ng/blocked/failed、summary は 3 行まで、needs は文字列（配列にしない）、artifacts は文字列の配列）で書く。人に聞きたいことがあれば result: blocked にして needs に書く。
 - flow/state.json は書き換えない。
 
 ## prompt: verify
@@ -165,7 +165,7 @@ steps:
 - Issue ディレクトリ: {issue_dir}（段階を変えた後は `flow issue dir {issue.number}` で引き直す）
 - 試行: {attempt}（2 回目以降は repro.md の「進捗」から続ける。前回の失敗: {last_failure}）
 - 結果に応じて `flow issue mark {issue.number} 検証済` または `flow issue mark {issue.number} 検証NG` を行う。NG なら ng-comment.md に修正依頼の下書きを保存する。コメントは投稿しない。
-- 終わったら最新の Issue ディレクトリの flow/result-verify-{attempt}.json を仕様書 3.3 の形（result: ok/ng/blocked/failed、summary、needs、artifacts の配列）で書く。人に聞きたいことがあれば result: blocked にして needs に書く。
+- 終わったら最新の Issue ディレクトリの flow/result-verify-{attempt}.json を仕様書 3.3 の形（result: ok/ng/blocked/failed、summary は 3 行まで、needs は文字列（配列にしない）、artifacts は文字列の配列）で書く。人に聞きたいことがあれば result: blocked にして needs に書く。
 - flow/state.json は書き換えない。
 
 ## prompt: finish
@@ -176,7 +176,7 @@ steps:
 - MAIN={vars.main} / WT={ws.path} / Issue ディレクトリ={issue_dir}
 - 試行: {attempt}。前回の失敗: {last_failure}
 - `gh pr edit` は承認の後に flow から頼まれたときだけ行う。初回は実行しない。
-- 終わったら {flow_dir}/result-finish-{attempt}.json を仕様書 3.3 の形（result: ok/ng/blocked/failed、summary、needs、artifacts の配列）で書く。人に聞きたいことがあれば result: blocked にして needs に書く。
+- 終わったら {flow_dir}/result-finish-{attempt}.json を仕様書 3.3 の形（result: ok/ng/blocked/failed、summary は 3 行まで、needs は文字列（配列にしない）、artifacts は文字列の配列）で書く。人に聞きたいことがあれば result: blocked にして needs に書く。
 - flow/state.json は書き換えない。
 
 ## prompt: guard

@@ -54,21 +54,34 @@ describe('tick and durable state', () => {
         await h.o.tick()
         expect((await h.o.states.read(1))?.step).toBe('refine')
     })
-    it('prompts once for missing result then retries with same workspace and reason', async () => {
+    it('prompts once for missing result, then asks a human instead of failing', async () => {
         const h = await setup()
         await h.o.tick()
-        const ws = (await h.o.states.read(1))?.workspace
         vi.mocked(h.a.runner.status).mockResolvedValue('idle')
         await h.o.tick()
         await h.o.tick()
         expect(h.a.runner.prompt).toHaveBeenCalledTimes(2)
+        const s = await h.o.states.read(1)
+        expect(s).toMatchObject({ status: 'waiting_gate', attempt: 1, gate: { name: 'agent_question' } })
+        expect(s?.history).toEqual([])
+        vi.mocked(h.a.runner.status).mockResolvedValue('working')
+        await h.o.tick()
+        expect((await h.o.states.read(1))?.status).toBe('running')
+    })
+    it('retries a failed result with the same workspace and reason', async () => {
+        const h = await setup()
+        await h.o.tick()
+        const ws = (await h.o.states.read(1))?.workspace
+        vi.mocked(h.a.runner.status).mockResolvedValue('idle')
+        await h.result(1, 'failed', '環境が起動しない')
+        await h.o.tick()
         expect((await h.o.states.read(1))?.status).toBe('retry_wait')
         h.advance(120001)
         await h.o.tick()
         const s = await h.o.states.read(1)
         expect(s?.attempt).toBe(2)
         expect(s?.workspace?.path).toBe(ws?.path)
-        expect(vi.mocked(h.a.runner.prompt).mock.calls.at(-1)?.[1]).toContain('result.json がありません')
+        expect(vi.mocked(h.a.runner.prompt).mock.calls.at(-1)?.[1]).toContain('環境が起動しない')
     })
     it('fails ok result when done_when missing, reaches retry cap, allows manual retry', async () => {
         const h = await setup()

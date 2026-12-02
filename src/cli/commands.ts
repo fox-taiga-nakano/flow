@@ -297,6 +297,47 @@ export function createProgram(services: CliServices): Command {
             )
         })
 
+    command('rewind')
+        .argument('<issue>', '正の Issue 番号', positiveInteger)
+        .argument('<step>', '戻す先の step（例: repro）')
+        .option('--reason <理由>', '履歴に残す理由')
+        .action(async (issue: number, step: string, options: { reason?: string }) => {
+            const o = await services.open(false)
+            const stage = await o.rewind(issue, step, options.reason)
+            await wakeRun(services.paths)
+            services.output(view.result(`#${issue} を ${step}（段階: ${stage}）に戻しました。開始の承認から始めます`))
+        })
+    command('hold')
+        .argument('<issue>', '正の Issue 番号', positiveInteger)
+        .option('--reason <理由>', '履歴に残す保留の理由')
+        .action(async (issue: number, options: { reason?: string }) => {
+            const o = await services.open(false)
+            const r = await o.hold(issue, true, options.reason)
+            await wakeRun(services.paths)
+            services.output(
+                view.result(
+                    r === 'held'
+                        ? `#${issue} を保留にしました。flow unhold で再開します`
+                        : `#${issue} は今の step が終わってから保留にします`,
+                    'inactive'
+                )
+            )
+        })
+    command('unhold')
+        .argument('<issue>', '正の Issue 番号', positiveInteger)
+        .action(async (issue: number) => {
+            const o = await services.open(false)
+            const r = await o.hold(issue, false)
+            await wakeRun(services.paths)
+            services.output(
+                view.result(
+                    r === 'labelled'
+                        ? `#${issue} の flow hold を外しました。保留ラベルが付いているため保留のままです`
+                        : `#${issue} の保留を外しました`
+                )
+            )
+        })
+
     command('answer')
         .argument('<issue>', '正の Issue 番号', positiveInteger)
         .argument('<text>', '質問への回答')

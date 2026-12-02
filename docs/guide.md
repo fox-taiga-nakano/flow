@@ -173,11 +173,12 @@ worktree を使う step は、worktree の `agent` タブで `flow-<step>-<番�
 - Issue の段階は、関連 PR のマージを検出したときに「完了」に更新する。
 - flow の外で開いた worktree（`mise wt` など）も、Issue の open PR のブランチか `flow/repro-<番号>` なら、`gates.adopt_workspace: auto` のとき次の tick で flow が引き継ぐ（記録と slot のロック。manual なら step の開始時に承認を求める）。flow の外で worktree を消したときも、次の tick で記録とロックを外す
 
-## 保留：「保留」ラベル
+## 保留：「保留」ラベルと flow hold
 
 - GitHub の Issue に「保留」ラベルを付けると、flow は**今の step が終わるのを待ってから**段階を「保留」（`8-保留_<番号>`）にして止める。動いているエージェントや Copilot は止めない。開始の承認待ちのときはすぐ保留になる
 - ラベルを外すと、次の tick で保留の前の段階に戻して再開する（開始の承認は改めて求める）
 - 保留中に `flow reject` すると対象外になり、`flow retry` で保留の前の段階に戻る
+- ラベルを付けずに保留にするときは `flow hold <番号> --reason <理由>`、再開は `flow unhold <番号>`。止めるタイミングと再開のしかたはラベルと同じで、GitHub には何も付けない
 
 ## 困ったとき
 
@@ -186,6 +187,7 @@ worktree を使う step は、worktree の `agent` タブで `flow-<step>-<番�
 | 今どうなっているか知りたい                                                   | `flow status`（一覧）、`flow status <番号>`（詳細）、`flow logs <番号>`（経緯）                                            |
 | flow の外で段階が先に進んだ                                                  | `flow stop <番号>` → `flow retry <番号>` → 次の tick で今の段階から続く。段階を書き換える承認（`issue_push` など）はしない |
 | 失敗してリトライの上限に達した（`failed`）                                   | `flow logs <番号>` で原因を見て、直したら `flow retry <番号>`                                                              |
+| 完了した step（再現など）をやり直したい                                      | `flow rewind <番号> <step> --reason "<理由>"`。段階を戻し、その step 以降を最初から。対象外にした Issue も戻せる           |
 | 起動・コマンドの結果が分からない（`launch_recovery` / `operation_recovery`） | ペインや GitHub で実際の結果を確かめ、済んでいたら `--choice applied`、やり直すなら `--choice retry`                       |
 | 人が作った worktree を使おうとして止まった（`adopt_workspace`）              | flow に任せてよければ `flow approve <番号> adopt_workspace`                                                                |
 | エージェントを止めたい                                                       | `flow stop <番号>`（flow が起動したエージェントだけ。worktree は消さない）                                                 |

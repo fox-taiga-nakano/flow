@@ -14,7 +14,7 @@ description: メインのエージェントとしてflowを管理する。メイ
 ## 管理を開始・再開する
 
 1. リポジトリのメインのチェックアウトで動く。Herdrの操作前に `HERDR_ENV=1` を確かめ、利用できる `herdr` スキルを読む。Herdr外なら、状態と成果物の読み取りまで行い、別セッションへの接続や常駐起動を行わない。
-2. `flow status --json` で実際の状態を確認する。dry-runの予定を承認対象と取り違えない。再開時は既存のrunner・監視を確認し、重複起動しない。
+2. `flow status --json` で実際の状態を確認する。Issueを操作する前にも毎回 `flow status <番号>` で今の段階と完了済みのstepを確かめ、記憶や前の出力で判断しない。dry-runの予定を承認対象と取り違えない。再開時は既存のrunner・監視を確認し、重複起動しない。
 3. 「flowを管理して」と頼まれたとき、または `flow run` の起動が依頼に含まれている場合だけ、`flow validate` と `flow tick --dry-run` を確認して起動する。「flowの承認待ちを確認して」「状態を見たい」「flowのコードを直す」という依頼だけでは本番runを始めない。現在の作業で本番tick禁止などの制約がある場合は守る。
 4. 起動するときは、メインのエージェント自身のペイン（`$HERDR_PANE_ID`）の横に分割したペインを使う。先に `.flow/run/flow.pid` のプロセスと `herdr pane list --workspace "$HERDR_WORKSPACE_ID"` で既存のrunnerを確かめ、動いていれば追加起動せず、そのペインを監視する。新しく起動するときは `herdr pane split --current --direction right --cwd "$PWD" --no-focus` で分割し、結果JSONの `.result.pane.pane_id` を使う。人や他のagentのペインにコマンドを入力しない。flowが起動するagentは、メインで動くstepではIssueごとの `flow-<Issue番号>` タブ、worktreeのstepではworktreeの `agent` タブで動く。これらのタブはrunner・監視に使わず、コマンドを入力しない。質問への回答は `flow answer` で送る（「失敗・質問・停止」）。
 5. 分割したペインで `herdr pane run <ID> '<flowの実行方法> run'` を実行する。`pane run` の成功だけで起動済みとせず、`herdr pane read <ID> --source recent --lines 40` の出力と `.flow/run/flow.pid` のプロセス生存を確認する。PIDファイルがあっても死んでいる場合は状況を報告し、ファイルを手で削除しない。
@@ -82,8 +82,12 @@ gateには、WORKFLOW.mdのstepが決めるものと、flow本体が立てるも
 - ペインの末尾が文章の質問ではなく選択式の画面（権限の確認・選択肢のメニューなど）のときは、`flow answer` で文字を送らない（メニューに誤って入力される）。ユーザーにペインで答えてもらう。移動したいと言われたら `flow open <番号>` でそのタブへ移る（フォーカスを奪うので、頼まれたときだけ）。
 - `failed` はlogs・コマンドの終了コード・stderrを確認し、原因とretryの影響を説明する。明示された依頼の範囲で `flow retry <番号>` を行い、永続stateを手で直さない。
 - `launch_recovery` / `operation_recovery` はペイン・GitHubなどで実行結果を確かめる。プロンプトの自動再送やEnterの連打をせず、`applied` / `retry` をユーザーに判断してもらう。確認できない点を示す。
-- WORKFLOW.mdの `tracker.hold_labels` のラベルが付いたIssueは、flowがstepの終了後に保留の段階にして止め、ラベルが外れると元の段階から再開する。保留中のIssueには承認を案内せず、再開はラベルを外すよう伝える。
+- 「保留」と頼まれたら `flow hold <番号> --reason "<理由>"` を使う。GitHubの保留ラベル（`tracker.hold_labels`）は付けず、`reject` や段階・state.jsonの手書きで代用しない。動いているstepは止めず、その終了後に保留の段階になる。再開は `flow unhold <番号>`。
+- 人が保留ラベルを付けたIssueも同じく保留になり、ラベルが外れると元の段階から再開する。保留中のIssueには承認を案内しない。ラベルの付け外しは主エージェントからは行わず、ユーザーに伝える。
+- 完了したstep（再現など）をやり直すよう頼まれたら `flow rewind <番号> <step> --reason "<理由>"` を使う。`flow issue mark` で段階を戻したり、`reject` で外したりしない。戻すと開始の承認から始まることを伝える。
+- 段階がずれた・`retry` で戻せないなど、flowのコマンドで直せない状態になったら、state.jsonやIssueのディレクトリを自分で直さず、状況を示してユーザーに聞く。
 - flowのエージェントにはstepの手順に無い操作（段階の変更・コミット・push・Issue/PRの更新など）を頼まない。ガード（`## prompt: guard`）があればエージェントは断るので、flowの操作（approve・reject・retryなど）で進める。
 - 承認したのに「次のtickで〜」のまま進まないときは、そのworktreeの `agent` タブにflowの外で起動したエージェントが残っていないかを `herdr pane list --workspace <id>` で最初に確かめる。flowは人や別セッションのエージェントがいるworkspaceを使用中とみなして待つ。見つけたらユーザーに伝え、終了するかを判断してもらう。
 - flowの外で段階が進んでいる場合、古いgateを承認しない。stop・retryによる再同期はagentを停止し得るため、対象と影響を説明し、依頼された範囲で行う。
+- `--reason` などの文字列は必ず引用符で囲む（`#` などを含むとシェルやペインへの入力で切れる）。
 - 「監視を止める」は監視だけを止める。「runを止める」はこの管理で起動したrunnerにCtrl+Cを送り、終了とflow.pidの解除を確認する。作業agentを止める `flow stop` やworktreeの削除まで広げない。所有が確認できないrunner・paneは停止しない。
