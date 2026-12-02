@@ -920,7 +920,14 @@ export class Orchestrator {
                     await this.save(s)
                 }
             } else {
-                await this.fail(s, 'result.json がありません（再依頼済み）')
+                // Failing here restarts the agent and spends an attempt without knowing why it stopped
+                // (#4111 looped five times). Ask a human to look at the pane instead; work resumes the step.
+                await this.gate(
+                    s,
+                    'agent_question',
+                    'question',
+                    'agent が result.json を書かずに止まっています（再依頼済み）。ペインを確認し、flow answer で指示するか、flow stop / retry してください'
+                )
             }
             return
         }

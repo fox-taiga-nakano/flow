@@ -161,7 +161,7 @@ interface Notifier {
 ```
 
 - オーケストレーターは、`result.json` と段階の `done_when`（4 章）の**両方**で判定する。`result.json` が `ok` でも `done_when` を満たさなければ失敗扱いにする
-- エージェントが `idle` / `done` なのに `result.json` が無いときは、1 回だけ「result.json を書いてください」と `prompt` する。それでも無ければ失敗扱い
+- エージェントが `idle` / `done` なのに `result.json` が無いときは、1 回だけ「result.json を書いてください」と `prompt` する。それでも無ければ失敗にはせず（試行回数を使ってエージェントを起動し直しても、止まった理由は分からないため）、`agent_question` の gate にして人にペインを確認してもらう。エージェントが再び `working` になれば `running` に戻る
 
 ## 4. WORKFLOW.md
 
