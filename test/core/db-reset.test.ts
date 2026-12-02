@@ -81,6 +81,46 @@ describe('flow-owned DB reset', () => {
         }
     )
 
+    it('starts dev after the reset in the worktree when database.start is set, and tells the agent', async () => {
+        const h = await setup()
+        h.workflow.database!.start = 'mise wt:dev'
+        await h.request()
+        await h.o.tick()
+        const s = (await h.o.states.read(1))!
+        const mutations = vi
+            .mocked(h.a.exec.run)
+            .mock.calls.map(([r]) => r)
+            .filter((r) => r.mutation)
+        expect(mutations.map((r) => r.command)).toEqual([
+            h.workflow.database!.stop,
+            h.resets()[0]!.command,
+            'mise wt:dev',
+        ])
+        expect(mutations.at(-1)).toMatchObject({ cwd: s.workspace!.path })
+        expect(h.a.runner.prompt).toHaveBeenLastCalledWith(
+            s.agent,
+            expect.stringContaining('flow 本体が起動し直しました')
+        )
+        await h.make().tick()
+        expect(vi.mocked(h.a.exec.run).mock.calls.filter(([r]) => r.command === 'mise wt:dev')).toHaveLength(1)
+    })
+    it('asks for recovery instead of resuming when starting dev fails, and never resets again', async () => {
+        const h = await setup()
+        h.workflow.database!.start = 'mise wt:dev'
+        await h.request()
+        const run = vi.mocked(h.a.exec.run)
+        const original = run.getMockImplementation()!
+        run.mockImplementation(async (r) => {
+            if (r.command === 'mise wt:dev') {
+                throw new Error('dev サーバーのポートが開きません')
+            }
+            return original(r)
+        })
+        await h.o.tick()
+        expect((await h.o.states.read(1))?.gate?.name).toBe('operation_recovery')
+        expect(h.a.runner.prompt).not.toHaveBeenLastCalledWith(expect.anything(), expect.stringContaining('正常に完了'))
+        expect(h.resets()).toHaveLength(1)
+    })
     it('keeps the normal completion gate after resuming repro', async () => {
         const h = await setup()
         await h.request()

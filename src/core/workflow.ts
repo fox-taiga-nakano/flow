@@ -157,6 +157,10 @@ export function parseWorkflow(source: string): Workflow {
                 ),
             'database は stop と reset.snapshot / reset.seed のコマンドを指定してください'
         )
+        need(
+            raw.database.start === undefined || (typeof raw.database.start === 'string' && !!raw.database.start.trim()),
+            'database.start は空でないコマンドです'
+        )
     }
     need(
         object(raw.vars) &&

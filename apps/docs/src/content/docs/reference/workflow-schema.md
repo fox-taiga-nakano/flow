@@ -20,6 +20,7 @@ description: "型と検証規則から生成した設定リファレンス"
 | --- | --- | --- |
 | `database` | `オブジェクト` | 省略可 |
 | `database.stop` | `string` | 親の指定時に必須 |
+| `database.start` | `string` | 省略可 |
 | `database.reset` | `オブジェクト` | 親の指定時に必須 |
 | `database.reset.snapshot` | `string` | 親の指定時に必須 |
 | `database.reset.seed` | `string` | 親の指定時に必須 |
@@ -241,6 +242,7 @@ need(object(raw.locks) && Array.isArray(raw.locks.slots) && raw.locks.slots.ever
 need(/^[\w-]+$/.test(k) && object(v) && v.kind === 'rw', `資源が不正: ${k}`)
 need(object(raw.gates) && Object.values(raw.gates).every((x) => x === 'auto' || x === 'manual'), 'gates が不正')
 need(object(raw.database) && typeof raw.database.stop === 'string' && !!raw.database.stop.trim() && object(raw.database.reset) && [raw.database.reset.snapshot, raw.database.reset.seed].every( (v) => typeof v === 'string' && !!v.trim() ), 'database は stop と reset.snapshot / reset.seed のコマンドを指定してください')
+need(raw.database.start === undefined || (typeof raw.database.start === 'string' && !!raw.database.start.trim()), 'database.start は空でないコマンドです')
 need(object(raw.vars) && Object.values(raw.vars).every((x) => typeof x === 'string' || typeof x === 'number') && typeof raw.vars.main === 'string' && path.isAbsolute(raw.vars.main), 'vars.main は絶対パス')
 need(object(raw.base) && typeof raw.base.resolve === 'string' && raw.base.resolve.trim(), 'base.resolve が必要です')
 need(raw.gates.base_changed === 'manual', 'base_changed は選択肢が必要なため manual にしてください')

@@ -162,7 +162,8 @@ export type Step = {
 }
 export type RemoteDone = 'timeline' | 'review_requested' | 'not_draft'
 export type Workflow = {
-    database?: { stop: string; reset: { snapshot: string; seed: string } }
+    /** stop runs before the reset; start (optional) brings dev back after it, so agents never log in mid-restart. */
+    database?: { stop: string; start?: string; reset: { snapshot: string; seed: string } }
     version: 1
     timezone?: string
     tracker: {
