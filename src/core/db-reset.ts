@@ -112,9 +112,25 @@ export async function resetDatabase(o: Orchestrator, s: State): Promise<void> {
         return
     }
     await syncLocks()
+    // The servers were stopped for the reset. Start them here and wait, instead of leaving it to the agent:
+    // logging in while dev is still starting (or still holding the old DB connection) was the usual login failure.
+    if (config.start) {
+        const context = await o.context(s)
+        const command = render(config.start, { ...context, issue: s.issue }, true)
+        if (
+            !(await o.command(s, config.start, `${key}:start`, context, async () => {
+                await o.a.exec.run({ command, cwd: ws.path, mutation: true })
+            }))
+        ) {
+            return
+        }
+    }
     const dir = await o.a.stages.dir(s.issue)
     const file = FlowPaths.result(dir, s.step, s.attempt)
-    const message = `flow 本体が DB リセット (${request.mode}, id=${request.id}) を正常に完了しました。dev を起動し直し、ブラウザに再ログインして同じ試行の手順を再開してください。完了時は ${file} に最終結果を書いてください。リセットは再実行しないでください。`
+    const restart = config.start
+        ? 'dev は flow 本体が起動し直しました（自分で止めたり起動したりしないでください）。ブラウザに再ログインして'
+        : 'dev を起動し直し、ブラウザに再ログインして'
+    const message = `flow 本体が DB リセット (${request.mode}, id=${request.id}) を正常に完了しました。${restart}同じ試行の手順を再開してください。完了時は ${file} に最終結果を書いてください。リセットは再実行しないでください。`
     if (
         !(await o.command(s, message, `${key}:resume`, {}, async () => {
             if (await exists(file)) {

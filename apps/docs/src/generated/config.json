@@ -13,6 +13,12 @@
       "ancestorsRequired": false
     },
     {
+      "path": "database.start",
+      "type": "string",
+      "required": false,
+      "ancestorsRequired": false
+    },
+    {
       "path": "database.reset",
       "type": "オブジェクト",
       "required": true,
@@ -813,6 +819,10 @@
     [
       "object(raw.database) && typeof raw.database.stop === 'string' && !!raw.database.stop.trim() && object(raw.database.reset) && [raw.database.reset.snapshot, raw.database.reset.seed].every( (v) => typeof v === 'string' && !!v.trim() )",
       "'database は stop と reset.snapshot / reset.seed のコマンドを指定してください'"
+    ],
+    [
+      "raw.database.start === undefined || (typeof raw.database.start === 'string' && !!raw.database.start.trim())",
+      "'database.start は空でないコマンドです'"
     ],
     [
       "object(raw.vars) && Object.values(raw.vars).every((x) => typeof x === 'string' || typeof x === 'number') && typeof raw.vars.main === 'string' && path.isAbsolute(raw.vars.main)",

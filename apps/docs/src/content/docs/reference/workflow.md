@@ -23,7 +23,7 @@ description: 設定ファイルの構造、検証規則、外部コマンドと�
 - **workspace** は `kind: herdr`。`commands.list` は workspace ID、slot、branch、path のタブ区切り。`create_for_branch`、`create_from_base`、`sync`、`remove` は空でないコマンド文字列が必須です。`assign_slot` は slot を作業環境の設定へ反映する任意コマンドです。
 - **runner** は `kind: herdr`。`close_on_complete` は既定で true。完了時に所有を確認してエージェントを終了します。起動コマンドを `runner.commands` で上書きする方式は廃止されています。
 - **notifier** は `kind: command`。任意の `command` に通知先を設定できます。テンプレートでは Herdr の通知を使い、タイトル、本文、音を参照します。
-- **database** を使う場合は空でない `stop`、`reset.snapshot`、`reset.seed` のコマンドをすべて設定します。Step に `db_reset: true` を置くには worktree のローカルエージェント、`db:shared` ロック、`db_reset` Gate が必要です。
+- **database** を使う場合は空でない `stop`、`reset.snapshot`、`reset.seed` のコマンドをすべて設定します。任意の `start` を設定すると、リセットの後に worktree で実行して dev を起動し直します（起動が終わるまで待つコマンドにします）。Step に `db_reset: true` を置くには worktree のローカルエージェント、`db:shared` ロック、`db_reset` Gate が必要です。
 
 外部コマンドは Bash で実行します。stdout を読み取るコマンドの診断は stderr に出し、失敗時は非ゼロの終了コードを返します。読み取りとして呼ばれるコマンドは副作用なしにします。
 

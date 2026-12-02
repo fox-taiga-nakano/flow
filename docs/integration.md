@@ -77,7 +77,7 @@ Issue ディレクトリと worktree のコマンドは flow に同梱してい�
 
 agent の step には対応する `## prompt: <step名>` が必要です。step が参照する gate は `gates` に定義します。`tracker.hold_labels` と `stage_store.held` は使う場合に両方指定します。
 
-DB リセットを使う step には `database.stop`、`database.reset.snapshot`・`seed`、`db_reset` gate、worktree の agent、`db:shared` ロックが必要です。これらは DB リセットを使わない workflow では必須ではありません。
+DB リセットを使う step には `database.stop`、`database.reset.snapshot`・`seed`、`db_reset` gate、worktree の agent、`db:shared` ロックが必要です。これらは DB リセットを使わない workflow では必須ではありません。`database.start`（任意）を書くと、flow はリセットの後にそのコマンドを worktree で実行して dev を起動し直し、エージェントには再ログインだけを頼みます。起動が終わるまで待つコマンド（例：ポートが開くまで待つ `mise wt:dev`）にしてください。
 
 ## コマンドの契約
 
