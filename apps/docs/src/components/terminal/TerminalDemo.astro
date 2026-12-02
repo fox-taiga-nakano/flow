@@ -245,7 +245,7 @@ const tabs = [
                 for (const row of workspaceRows) {
                     row.setAttribute('aria-current', String(row.dataset.space === workspace))
                 }
-                for (const [name, panel] of panels) panel.hidden = name !== id
+                for (const [name, panel] of panels) {panel.hidden = name !== id}
                 for (const tab of tabs) {
                     tab.hidden = tab.dataset.workspace !== workspace
                     tab.setAttribute('aria-pressed', String(tab.dataset.tab === id))
@@ -302,12 +302,12 @@ const tabs = [
                 const action = actionOutputs.get(current)
                 const needsDecision = !held && scene.dataset.pending === 'true'
                 report.textContent = held ? this.dataset.holdReport! : scene.dataset.report!
-                if (decisions) decisions.hidden = !needsDecision
-                if (resume) resume.hidden = !held
+                if (decisions) {decisions.hidden = !needsDecision}
+                if (resume) {resume.hidden = !held}
                 output.replaceChildren(...(action ? [action.content.cloneNode(true)] : []))
                 label.textContent = held ? '判断を保留' : scene.dataset.label!
                 agentState.textContent = held ? '判断を保留' : needsDecision ? '判断待ち' : '監視中'
-                for (const row of monitorRows) row.dataset.monitorState = needsDecision ? 'blocked' : 'idle'
+                for (const row of monitorRows) {row.dataset.monitorState = needsDecision ? 'blocked' : 'idle'}
                 const hasWorktree = scene.dataset.hasWorktree === 'true'
                 const workerFailed = current === 'error'
                 for (const row of worktreeRows) {
@@ -321,7 +321,7 @@ const tabs = [
             }
             const show = (id: string) => {
                 const template = templates.get(id)
-                if (!template) return
+                if (!template) {return}
                 current = id
                 held = false
                 screen.replaceChildren(template.content.cloneNode(true))
@@ -338,7 +338,7 @@ const tabs = [
             }
             for (const button of this.querySelectorAll<HTMLButtonElement>('[data-decision]')) {
                 button.addEventListener('click', () => {
-                    if (decisions?.hidden) return
+                    if (decisions?.hidden) {return}
                     if (button.dataset.decision === 'hold') {
                         held = true
                         renderAgent()

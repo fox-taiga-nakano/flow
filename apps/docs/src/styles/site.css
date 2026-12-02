@@ -214,13 +214,19 @@ h1[id='_top'] {
     gap: 0.85rem 2rem;
     align-items: center;
   }
-  .hero .copy { display: contents; }
+  .hero .copy {
+    display: contents;
+  }
   .hero h1[data-page-title] {
     grid-area: title;
     font-size: clamp(2.35rem, 3.8vw, 3.4rem);
   }
-  .hero .tagline { grid-area: tagline; }
-  .hero .actions { grid-area: actions; }
+  .hero .tagline {
+    grid-area: tagline;
+  }
+  .hero .actions {
+    grid-area: actions;
+  }
 }
 @media (max-width: 36rem) {
   h1[id='_top'] {
