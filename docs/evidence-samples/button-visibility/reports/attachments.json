@@ -1,0 +1,30 @@
+[
+    {
+        "file": "before/01-product.png",
+        "as": "attachments/before-01-product.png",
+        "kind": "image",
+        "alt": "C01 修正前",
+        "bytes": 6996
+    },
+    {
+        "file": "after/01-product.png",
+        "as": "attachments/after-01-product.png",
+        "kind": "image",
+        "alt": "C01 修正後",
+        "bytes": 5471
+    },
+    {
+        "file": "before/02-preorder.png",
+        "as": "attachments/before-02-preorder.png",
+        "kind": "image",
+        "alt": "C02 修正前",
+        "bytes": 6854
+    },
+    {
+        "file": "after/02-preorder.png",
+        "as": "attachments/after-02-preorder.png",
+        "kind": "image",
+        "alt": "C02 修正後",
+        "bytes": 6854
+    }
+]

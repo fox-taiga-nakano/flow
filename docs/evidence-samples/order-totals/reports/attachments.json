@@ -1,0 +1,30 @@
+[
+    {
+        "file": "before/01-totals.png",
+        "as": "attachments/before-01-totals.png",
+        "kind": "image",
+        "alt": "C02 修正前",
+        "bytes": 7558
+    },
+    {
+        "file": "after/01-totals.png",
+        "as": "attachments/after-01-totals.png",
+        "kind": "image",
+        "alt": "C02 修正後",
+        "bytes": 7388
+    },
+    {
+        "file": "before/02-csv.png",
+        "as": "attachments/before-02-csv.png",
+        "kind": "image",
+        "alt": "C05 修正前",
+        "bytes": 7040
+    },
+    {
+        "file": "after/02-csv.png",
+        "as": "attachments/after-02-csv.png",
+        "kind": "image",
+        "alt": "C05 修正後",
+        "bytes": 7040
+    }
+]

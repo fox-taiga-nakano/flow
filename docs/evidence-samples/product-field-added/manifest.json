@@ -1,0 +1,236 @@
+{
+    "schema": 1,
+    "generatedAt": "2026-12-21T13:42:15",
+    "issue": {
+        "number": 2,
+        "title": "【サンプル】商品の編集画面に在庫設定の枠を追加する"
+    },
+    "pr": {
+        "number": 1,
+        "url": null,
+        "branch": null,
+        "base": null,
+        "headSha": null
+    },
+    "repository": "example-org/example-app",
+    "before": {
+        "sha": "1111111111111111111111111111111111111111",
+        "runAt": "2026-12-16T10:00:00",
+        "exitCode": 0,
+        "branch": "fix/sample"
+    },
+    "after": {
+        "sha": "2222222222222222222222222222222222222222",
+        "runAt": "2026-12-17T15:30:00",
+        "exitCode": 0,
+        "branch": "fix/sample"
+    },
+    "environment": {
+        "viewport": "1280x720",
+        "deviceScaleFactor": 1,
+        "browser": "chromium",
+        "locale": "ja-JP",
+        "timezone": "Asia/Tokyo",
+        "scriptSha256": {
+            "before": "sample-script-0001",
+            "after": "sample-script-0001"
+        },
+        "site": "ダミー"
+    },
+    "cases": [
+        {
+            "id": "C01",
+            "title": "在庫設定の枠が基本情報の下にある",
+            "label": "商品の編集画面に「在庫設定」の枠がある",
+            "category": "master",
+            "role": "check",
+            "preconditions": [],
+            "steps": ["商品一覧を開く", "サンプルのマグカップを開く"],
+            "expected": "在庫設定",
+            "expectedBasis": "",
+            "screen": "商品（編集）",
+            "change": "基本情報の下に枠が増える",
+            "lookAt": "基本情報と配送設定の間",
+            "expectedChange": true,
+            "dependsOn": null,
+            "masks": [],
+            "before": {
+                "actual": "枠なし",
+                "actualKnown": true,
+                "shot": "01-product",
+                "step": "",
+                "status": "failed",
+                "reason": ""
+            },
+            "after": {
+                "actual": "枠あり（基本情報の下）",
+                "actualKnown": true,
+                "shot": "01-product",
+                "step": "",
+                "status": "passed",
+                "reason": ""
+            },
+            "reproduction": "reproduced",
+            "verdict": {
+                "status": "passed",
+                "reason": ""
+            }
+        },
+        {
+            "id": "C02",
+            "title": "入荷通知の選択肢がある",
+            "label": "「入荷通知」の項目がある",
+            "category": "master",
+            "role": "check",
+            "preconditions": [],
+            "steps": [],
+            "expected": "入荷通知",
+            "expectedBasis": "",
+            "screen": "",
+            "change": "",
+            "lookAt": "枠の中のラジオ",
+            "expectedChange": true,
+            "dependsOn": null,
+            "masks": [],
+            "before": {
+                "actual": "項目なし",
+                "actualKnown": true,
+                "shot": "01-product",
+                "step": "",
+                "status": "failed",
+                "reason": ""
+            },
+            "after": {
+                "actual": "項目あり（初期値: 送らない）",
+                "actualKnown": true,
+                "shot": "01-product",
+                "step": "",
+                "status": "passed",
+                "reason": ""
+            },
+            "reproduction": "reproduced",
+            "verdict": {
+                "status": "passed",
+                "reason": ""
+            }
+        }
+    ],
+    "visuals": [
+        {
+            "case": "C01",
+            "before": "before/01-product.png",
+            "after": "after/01-product.png",
+            "diff": {
+                "file": "diff/C01.png",
+                "changedPixels": 92800,
+                "comparedPixels": 921600,
+                "maskedPixels": 0,
+                "ratio": 0.10069444444444445,
+                "bbox": {
+                    "x": 24,
+                    "y": 250,
+                    "w": 600,
+                    "h": 200
+                }
+            },
+            "note": "",
+            "sizes": {
+                "before": {
+                    "width": 1280,
+                    "height": 720
+                },
+                "after": {
+                    "width": 1280,
+                    "height": 720
+                }
+            }
+        },
+        {
+            "case": "C02",
+            "before": "before/01-product.png",
+            "after": "after/01-product.png",
+            "diff": {
+                "file": "diff/C02.png",
+                "changedPixels": 92800,
+                "comparedPixels": 921600,
+                "maskedPixels": 0,
+                "ratio": 0.10069444444444445,
+                "bbox": {
+                    "x": 24,
+                    "y": 250,
+                    "w": 600,
+                    "h": 200
+                }
+            },
+            "note": "",
+            "sizes": {
+                "before": {
+                    "width": 1280,
+                    "height": 720
+                },
+                "after": {
+                    "width": 1280,
+                    "height": 720
+                }
+            }
+        }
+    ],
+    "screens": [],
+    "summary": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0,
+        "blocked": 0,
+        "inconclusive": 0,
+        "total": 2,
+        "reproduced": 2,
+        "checkedCases": 2
+    },
+    "tests": [
+        {
+            "name": "単体テスト",
+            "kind": "unit",
+            "command": "pnpm test product-form",
+            "status": "passed",
+            "summary": "12件成功"
+        }
+    ],
+    "unverified": [],
+    "videos": [
+        {
+            "phase": "before",
+            "file": "before/repro-01-product.webm"
+        },
+        {
+            "phase": "after",
+            "file": "after/repro-01-product.webm"
+        }
+    ],
+    "consistency": [],
+    "recommendedStage": "検証済",
+    "testData": ["商品：サンプルのマグカップ（ダミー）"],
+    "notes": "",
+    "sample": true,
+    "reports": [
+        {
+            "name": "verification-report",
+            "file": "reports/verification-report.html",
+            "bytes": 60486
+        },
+        {
+            "name": "visual-diff",
+            "file": "reports/visual-diff.html",
+            "bytes": 80269
+        },
+        {
+            "name": "operation-evidence",
+            "file": "reports/operation-evidence.md",
+            "bytes": 1602
+        }
+    ],
+    "security": {
+        "checkedAt": "2026-12-21T13:42:15",
+        "hits": []
+    },
+    "buildNotes": []
+}

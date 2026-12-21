@@ -197,13 +197,14 @@ flow run             # tick を繰り返す。Ctrl+C で、実行中の tick を
 
 ### 準備・補助
 
-| コマンド                                                         | 内容                                 |
-| ---------------------------------------------------------------- | ------------------------------------ |
-| `flow init`                                                      | テンプレートとスキルを置く           |
-| `flow validate`                                                  | `WORKFLOW.md` を検証                 |
-| `flow issue <dir\|mark\|push\|status>`                           | Issue ごとのディレクトリと段階を扱う |
-| `flow wt <create\|list\|ports\|sync\|remove\|stop\|agent\|hook>` | Herdr の worktree を扱う             |
-| `flow lock <acquire\|release\|list>`                             | 資源のロック                         |
+| コマンド                                                                                   | 内容                                                     |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `flow init`                                                                                | テンプレートとスキルを置く                               |
+| `flow validate`                                                                            | `WORKFLOW.md` を検証                                     |
+| `flow evidence <init-cases\|record-test\|build\|check\|publish\|pr-body\|status> <number>` | [検証結果の記録、レポートの作成と掲載](docs/evidence.md) |
+| `flow issue <dir\|mark\|push\|status>`                                                     | Issue ごとのディレクトリと段階を扱う                     |
+| `flow wt <create\|list\|ports\|sync\|remove\|stop\|agent\|hook>`                           | Herdr の worktree を扱う                                 |
+| `flow lock <acquire\|release\|list>`                                                       | 資源のロック                                             |
 
 すべてのコマンドに `--help` があり、引数・選択肢・関わる gate を確かめられます。
 
@@ -274,7 +275,7 @@ flow は、自分が所有すると記録した worktree・エージェントだ
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 導入する                     | [インストール](https://github.com/fox-taiga-nakano/flow/blob/main/apps/docs/src/content/docs/getting-started/install.md) · [クイックスタート](https://github.com/fox-taiga-nakano/flow/blob/main/apps/docs/src/content/docs/getting-started/quickstart.md) |
 | 日常の操作を調べる           | [CLI リファレンス](https://github.com/fox-taiga-nakano/flow/tree/main/apps/docs/src/content/docs/reference/cli) · [トラブルシューティング](https://github.com/fox-taiga-nakano/flow/blob/main/apps/docs/src/content/docs/troubleshooting/index.md)         |
-| 配布物に同梱される資料を読む | [仕様書](docs/spec.md) · [導入時の設定](docs/integration.md) · [運用ガイド](docs/guide.md)                                                                                                                                                                 |
+| 配布物に同梱される資料を読む | [仕様書](docs/spec.md) · [導入時の設定](docs/integration.md) · [運用ガイド](docs/guide.md) · [エビデンスの掲載（PR Artifacts）](docs/evidence.md)                                                                                                          |
 
 ## 開発
 

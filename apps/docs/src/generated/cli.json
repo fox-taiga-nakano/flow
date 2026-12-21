@@ -32,7 +32,7 @@
         "conflicts": []
       }
     ],
-    "help": "使い方: flow [オプション] [コマンド]\n\nIssue の各段階を進めるオーケストレーター\n\nオプション:\n  --project <path>                     対象プロジェクト（既定: カレントディレクトリ）\n  --json                               状態を JSON で表示（コマンド省略時は status）\n  -h, --help                           ヘルプを表示\n\nコマンド一覧:\n  tick [オプション]                    tick を1回実行\n  run [オプション]                     tick を定期実行（Ctrl+C で終了）\n  status [オプション] [issue]          状態・承認待ちを表示\n  approve [オプション] <issue> [gate]  gate を承認\n  reject [オプション] <issue> [gate]   対象外にして停止（gate 省略可）\n  retry <issue>                        試行回数を戻して再開\n  stop [オプション] <issue>            所有するエージェントを停止\n  rewind [オプション] <issue> <step>   完了した step に戻してやり直す\n  hold [オプション] <issue>            今の step の終了後に保留（ラベル不要）\n  unhold <issue>                       flow hold の保留を外して再開\n  answer <issue> <text>                agent の質問に回答\n  open <issue>                         Issue のタブを表示\n  watch [オプション]                   本番ログの承認待ち・エラーを待って JSON で表示\n  issue                                Issue のディレクトリと段階を扱う（WORKFLOW.md から呼ぶ）\n  wt                                   herdr の worktree を扱う（WORKFLOW.md から呼ぶ）\n  lock                                 資源ロックを取得・解放・表示\n  logs [オプション] [issue]            イベントログを表示\n  init                                 テンプレートから WORKFLOW.md・worktree の設定・スキルを作る\n  validate                             WORKFLOW.md の設定を検証\n  help [コマンド]                      コマンドの使い方を表示\n"
+    "help": "使い方: flow [オプション] [コマンド]\n\nIssue の各段階を進めるオーケストレーター\n\nオプション:\n  --project <path>                     対象プロジェクト（既定: カレントディレクトリ）\n  --json                               状態を JSON で表示（コマンド省略時は status）\n  -h, --help                           ヘルプを表示\n\nコマンド一覧:\n  tick [オプション]                    tick を1回実行\n  run [オプション]                     tick を定期実行（Ctrl+C で終了）\n  status [オプション] [issue]          状態・承認待ちを表示\n  approve [オプション] <issue> [gate]  gate を承認\n  reject [オプション] <issue> [gate]   対象外にして停止（gate 省略可）\n  retry <issue>                        試行回数を戻して再開\n  stop [オプション] <issue>            所有するエージェントを停止\n  rewind [オプション] <issue> <step>   完了した step に戻してやり直す\n  hold [オプション] <issue>            今の step の終了後に保留（ラベル不要）\n  unhold <issue>                       flow hold の保留を外して再開\n  answer <issue> <text>                agent の質問に回答\n  open <issue>                         Issue のタブを表示\n  watch [オプション]                   本番ログの承認待ち・エラーを待って JSON で表示\n  issue                                Issue のディレクトリと段階を扱う（WORKFLOW.md から呼ぶ）\n  wt                                   herdr の worktree を扱う（WORKFLOW.md から呼ぶ）\n  evidence                             検証結果の記録、レポートの作成と掲載\n  lock                                 資源ロックを取得・解放・表示\n  logs [オプション] [issue]            イベントログを表示\n  init                                 テンプレートから WORKFLOW.md・worktree の設定・スキルを作る\n  validate                             WORKFLOW.md の設定を検証\n  help [コマンド]                      コマンドの使い方を表示\n"
   },
   {
     "id": "tick",
@@ -929,6 +929,404 @@
     "aliases": [],
     "summary": "コマンドの使い方を表示",
     "syntax": "flow wt help [command]",
+    "args": [
+      {
+        "name": "command",
+        "required": false,
+        "description": "表示対象のサブコマンド"
+      }
+    ],
+    "options": []
+  },
+  {
+    "id": "evidence",
+    "name": "flow evidence",
+    "aliases": [],
+    "summary": "検証結果の記録、レポートの作成と掲載",
+    "syntax": "flow evidence [options] [command]",
+    "args": [],
+    "options": [
+      {
+        "id": "--help",
+        "flags": "-h, --help",
+        "description": "ヘルプを表示",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      }
+    ],
+    "help": "使い方: flow evidence [オプション] [コマンド]\n\n検証結果の記録、レポートの作成と掲載\n\nオプション:\n  -h, --help                         ヘルプを表示\n\nコマンド一覧:\n  init-cases [オプション] <number>   checks.tsv から cases.json に未登録の確認項目を追加\n  record-test [オプション] <number>  テストや型チェックの結果を記録\n  build [オプション] <number>        manifest.json と検証レポートを作成\n  check [オプション] <number>        検証記録とレポートの整合性、機密情報を確認\n  publish [オプション] <number>      GitHub PR Artifacts にレポートを掲載\n  pr-body [オプション] <number>      PR 本文のエビデンス管理範囲を更新\n  status [オプション] <number>       設定、検証の判定、掲載状況を表示\n  help [コマンド]                    コマンドの使い方を表示\n"
+  },
+  {
+    "id": "evidence/init-cases",
+    "name": "flow evidence init-cases",
+    "aliases": [],
+    "summary": "checks.tsv から cases.json に未登録の確認項目を追加",
+    "syntax": "flow evidence init-cases [options] <number>",
+    "args": [
+      {
+        "name": "number",
+        "description": "GitHub の Issue 番号",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "id": "--dir",
+        "flags": "--dir <path>",
+        "description": "Issue ディレクトリ（既定は flow issue dir で取得）",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--help",
+        "flags": "-h, --help",
+        "description": "ヘルプを表示",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      }
+    ],
+    "help": "使い方: flow evidence init-cases [オプション] <number>\n\nchecks.tsv から cases.json に未登録の確認項目を追加\n\n引数:\n  number        GitHub の Issue 番号\n\nオプション:\n  --dir <path>  Issue ディレクトリ（既定は flow issue dir で取得）\n  -h, --help    ヘルプを表示\n"
+  },
+  {
+    "id": "evidence/record-test",
+    "name": "flow evidence record-test",
+    "aliases": [],
+    "summary": "テストや型チェックの結果を記録",
+    "syntax": "flow evidence record-test [options] <number>",
+    "args": [
+      {
+        "name": "number",
+        "description": "GitHub の Issue 番号",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "id": "--dir",
+        "flags": "--dir <path>",
+        "description": "Issue ディレクトリ（既定は flow issue dir で取得）",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--name",
+        "flags": "--name <name>",
+        "description": "テスト名",
+        "kind": "value",
+        "required": true,
+        "conflicts": []
+      },
+      {
+        "id": "--kind",
+        "flags": "--kind <kind>",
+        "description": "種別",
+        "kind": "value",
+        "required": false,
+        "default": "other",
+        "choices": [
+          "unit",
+          "typecheck",
+          "other"
+        ],
+        "conflicts": []
+      },
+      {
+        "id": "--command",
+        "flags": "--command <command>",
+        "description": "実行したコマンド",
+        "kind": "value",
+        "required": true,
+        "conflicts": []
+      },
+      {
+        "id": "--log",
+        "flags": "--log <file>",
+        "description": "実行ログ",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--exit",
+        "flags": "--exit <code>",
+        "description": "終了コード",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--help",
+        "flags": "-h, --help",
+        "description": "ヘルプを表示",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      }
+    ],
+    "help": "使い方: flow evidence record-test [オプション] <number>\n\nテストや型チェックの結果を記録\n\n引数:\n  number               GitHub の Issue 番号\n\nオプション:\n  --dir <path>         Issue ディレクトリ（既定は flow issue dir で取得）\n  --name <name>        テスト名\n  --kind <kind>        種別（選択肢: unit|typecheck|other）（既定: other）\n  --command <command>  実行したコマンド\n  --log <file>         実行ログ\n  --exit <code>        終了コード\n  -h, --help           ヘルプを表示\n"
+  },
+  {
+    "id": "evidence/build",
+    "name": "flow evidence build",
+    "aliases": [],
+    "summary": "manifest.json と検証レポートを作成",
+    "syntax": "flow evidence build [options] <number>",
+    "args": [
+      {
+        "name": "number",
+        "description": "GitHub の Issue 番号",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "id": "--dir",
+        "flags": "--dir <path>",
+        "description": "Issue ディレクトリ（既定は flow issue dir で取得）",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--pr",
+        "flags": "--pr <number>",
+        "description": "PR 番号",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--repo",
+        "flags": "--repo <owner/repo>",
+        "description": "対象リポジトリ",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--offline",
+        "flags": "--offline",
+        "description": "GitHub への問い合わせを省略（publish では --dry-run と併用）",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--head",
+        "flags": "--head <sha>",
+        "description": "PR 先頭のコミット SHA",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--help",
+        "flags": "-h, --help",
+        "description": "ヘルプを表示",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      }
+    ],
+    "help": "使い方: flow evidence build [オプション] <number>\n\nmanifest.json と検証レポートを作成\n\n引数:\n  number               GitHub の Issue 番号\n\nオプション:\n  --dir <path>         Issue ディレクトリ（既定は flow issue dir で取得）\n  --pr <number>        PR 番号\n  --repo <owner/repo>  対象リポジトリ\n  --offline            GitHub への問い合わせを省略（publish では --dry-run と併用）\n  --head <sha>         PR 先頭のコミット SHA\n  -h, --help           ヘルプを表示\n"
+  },
+  {
+    "id": "evidence/check",
+    "name": "flow evidence check",
+    "aliases": [],
+    "summary": "検証記録とレポートの整合性、機密情報を確認",
+    "syntax": "flow evidence check [options] <number>",
+    "args": [
+      {
+        "name": "number",
+        "description": "GitHub の Issue 番号",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "id": "--dir",
+        "flags": "--dir <path>",
+        "description": "Issue ディレクトリ（既定は flow issue dir で取得）",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--help",
+        "flags": "-h, --help",
+        "description": "ヘルプを表示",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      }
+    ],
+    "help": "使い方: flow evidence check [オプション] <number>\n\n検証記録とレポートの整合性、機密情報を確認\n\n引数:\n  number        GitHub の Issue 番号\n\nオプション:\n  --dir <path>  Issue ディレクトリ（既定は flow issue dir で取得）\n  -h, --help    ヘルプを表示\n"
+  },
+  {
+    "id": "evidence/publish",
+    "name": "flow evidence publish",
+    "aliases": [],
+    "summary": "GitHub PR Artifacts にレポートを掲載",
+    "syntax": "flow evidence publish [options] <number>",
+    "args": [
+      {
+        "name": "number",
+        "description": "GitHub の Issue 番号",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "id": "--dir",
+        "flags": "--dir <path>",
+        "description": "Issue ディレクトリ（既定は flow issue dir で取得）",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--pr",
+        "flags": "--pr <number>",
+        "description": "PR 番号",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--repo",
+        "flags": "--repo <owner/repo>",
+        "description": "対象リポジトリ",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--offline",
+        "flags": "--offline",
+        "description": "GitHub への問い合わせを省略（publish では --dry-run と併用）",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--dry-run",
+        "flags": "--dry-run",
+        "description": "掲載せず計画を表示",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--help",
+        "flags": "-h, --help",
+        "description": "ヘルプを表示",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      }
+    ],
+    "help": "使い方: flow evidence publish [オプション] <number>\n\nGitHub PR Artifacts にレポートを掲載\n\n引数:\n  number               GitHub の Issue 番号\n\nオプション:\n  --dir <path>         Issue ディレクトリ（既定は flow issue dir で取得）\n  --pr <number>        PR 番号\n  --repo <owner/repo>  対象リポジトリ\n  --offline            GitHub への問い合わせを省略（publish では --dry-run と併用）\n  --dry-run            掲載せず計画を表示\n  -h, --help           ヘルプを表示\n"
+  },
+  {
+    "id": "evidence/pr-body",
+    "name": "flow evidence pr-body",
+    "aliases": [],
+    "summary": "PR 本文のエビデンス管理範囲を更新",
+    "syntax": "flow evidence pr-body [options] <number>",
+    "args": [
+      {
+        "name": "number",
+        "description": "GitHub の Issue 番号",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "id": "--dir",
+        "flags": "--dir <path>",
+        "description": "Issue ディレクトリ（既定は flow issue dir で取得）",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--body-file",
+        "flags": "--body-file <file>",
+        "description": "PR 本文",
+        "kind": "value",
+        "required": true,
+        "conflicts": []
+      },
+      {
+        "id": "--out",
+        "flags": "--out <file>",
+        "description": "出力先（省略時は本文を上書き）",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--help",
+        "flags": "-h, --help",
+        "description": "ヘルプを表示",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      }
+    ],
+    "help": "使い方: flow evidence pr-body [オプション] <number>\n\nPR 本文のエビデンス管理範囲を更新\n\n引数:\n  number              GitHub の Issue 番号\n\nオプション:\n  --dir <path>        Issue ディレクトリ（既定は flow issue dir で取得）\n  --body-file <file>  PR 本文\n  --out <file>        出力先（省略時は本文を上書き）\n  -h, --help          ヘルプを表示\n"
+  },
+  {
+    "id": "evidence/status",
+    "name": "flow evidence status",
+    "aliases": [],
+    "summary": "設定、検証の判定、掲載状況を表示",
+    "syntax": "flow evidence status [options] <number>",
+    "args": [
+      {
+        "name": "number",
+        "description": "GitHub の Issue 番号",
+        "required": true,
+        "variadic": false
+      }
+    ],
+    "options": [
+      {
+        "id": "--dir",
+        "flags": "--dir <path>",
+        "description": "Issue ディレクトリ（既定は flow issue dir で取得）",
+        "kind": "value",
+        "required": false,
+        "conflicts": []
+      },
+      {
+        "id": "--help",
+        "flags": "-h, --help",
+        "description": "ヘルプを表示",
+        "kind": "flag",
+        "required": false,
+        "conflicts": []
+      }
+    ],
+    "help": "使い方: flow evidence status [オプション] <number>\n\n設定、検証の判定、掲載状況を表示\n\n引数:\n  number        GitHub の Issue 番号\n\nオプション:\n  --dir <path>  Issue ディレクトリ（既定は flow issue dir で取得）\n  -h, --help    ヘルプを表示\n"
+  },
+  {
+    "id": "evidence/help",
+    "name": "flow evidence help",
+    "aliases": [],
+    "summary": "コマンドの使い方を表示",
+    "syntax": "flow evidence help [command]",
     "args": [
       {
         "name": "command",

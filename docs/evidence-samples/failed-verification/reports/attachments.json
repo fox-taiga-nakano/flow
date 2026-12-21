@@ -1,0 +1,16 @@
+[
+    {
+        "file": "before/01-totals.png",
+        "as": "attachments/before-01-totals.png",
+        "kind": "image",
+        "alt": "C02 修正前",
+        "bytes": 5960
+    },
+    {
+        "file": "after/01-totals.png",
+        "as": "attachments/after-01-totals.png",
+        "kind": "image",
+        "alt": "C02 修正後",
+        "bytes": 5976
+    }
+]

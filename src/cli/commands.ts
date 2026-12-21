@@ -8,6 +8,8 @@ import { checkDate } from '../core/paths.js'
 import { orderStages } from '../core/stage-order.js'
 import { readCursor, scan, writeCursor } from '../core/watch.js'
 import { issueLink } from '../core/workflow.js'
+import { positiveInteger } from './arguments.js'
+import { registerEvidence } from './evidence.js'
 import { localize, notes, summaries } from './help.js'
 import { initProject, nextSteps } from './init.js'
 import { Output } from './output.js'
@@ -15,13 +17,6 @@ import { changedFields, runFrame, type RunModel } from './run-frame.js'
 import { type CliServices, issueLocations, showStatus, table } from './runtime.js'
 import { registerTools, runTool } from './tools.js'
 
-function positiveInteger(raw: string): number {
-    const value = Number(raw)
-    if (!/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(value)) {
-        throw new InvalidArgumentError('正の整数を指定してください')
-    }
-    return value
-}
 function days(raw: string): number {
     const value = Number(raw)
     if (!Number.isSafeInteger(value) || value <= 0) {
@@ -389,16 +384,13 @@ export function createProgram(services: CliServices): Command {
                 throw e
             }
         })
-    registerTools(
-        program,
-        (parent, name) =>
-            parent === program ? command(name) : localize(parent.command(name), services).allowExcessArguments(false),
-        services.runTool ?? runTool,
-        (code) => {
-            process.exitCode = code
-        }
-    )
-
+    const make = (parent: Command, name: string) =>
+        parent === program ? command(name) : localize(parent.command(name), services).allowExcessArguments(false)
+    const setExit = (code: number) => {
+        process.exitCode = code
+    }
+    registerTools(program, make, services.runTool ?? runTool, setExit)
+    const evidence = registerEvidence(program, make, services, setExit)
     const lock = command('lock').helpCommand('help [command]', 'コマンドの使い方を表示')
     lock.action(() => lock.error('引数が足りません: <acquire|release|list>', { code: 'commander.missingArgument' }))
     const lockCommand = (name: string, description: string) =>
@@ -518,7 +510,7 @@ export function createProgram(services: CliServices): Command {
             program.addOption(global)
         }
     }
-    for (const parent of [program, lock]) {
+    for (const parent of [program, lock, evidence]) {
         parent.hook('preSubcommand', (_parent, child) => {
             for (const option of child.options) {
                 const key = option.attributeName()

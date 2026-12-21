@@ -31,6 +31,7 @@ flow [options] [command]
 - [`flow watch`](/reference/cli/watch/) — 本番ログの承認待ち・エラーを待って JSON で表示
 - [`flow issue`](/reference/cli/issue/) — Issue のディレクトリと段階を扱う（WORKFLOW.md から呼ぶ）
 - [`flow wt`](/reference/cli/wt/) — herdr の worktree を扱う（WORKFLOW.md から呼ぶ）
+- [`flow evidence`](/reference/cli/evidence/) — 検証結果の記録、レポートの作成と掲載
 - [`flow lock`](/reference/cli/lock/) — 資源ロックを取得・解放・表示
 - [`flow logs`](/reference/cli/logs/) — イベントログを表示
 - [`flow init`](/reference/cli/init/) — テンプレートから WORKFLOW.md・worktree の設定・スキルを作る
