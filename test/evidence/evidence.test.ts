@@ -931,6 +931,28 @@ describe('worktrees and issues stay separate', () => {
     })
 })
 
+describe('report layout', () => {
+    it('leads with the verdict, shows every case without an inner scroll, and marks the changed area', async () => {
+        const fx = await fixture(71, {
+            before: [['NG', 'A', 'a', 'C01', 'b', '01']],
+            after: [['OK', 'A', 'a', 'C01', 'a', '01']],
+            beforeImgs: { '01': await png(40, 30) },
+            afterImgs: { '01': await png(40, 30, (s) => s(10, 15)) },
+        })
+        expect((await build(71, fx)).code).toBe(0)
+        const read = (f: string) => fs.readFile(path.join(fx.ev, 'reports', f), 'utf8')
+        const report = await read('verification-report.html')
+        expect(report.indexOf('class="verdict')).toBeGreaterThan(0)
+        expect(report.indexOf('class="verdict')).toBeLessThan(report.indexOf('class="cases"'))
+        expect(report).not.toMatch(/\.tw[^{]*\{[^}]*max-height/)
+        // The full SHA stays in the report, inside the folded details.
+        expect(report).toContain(SHA_A)
+        const visual = await read('visual-diff.html')
+        expect(visual).toContain('style="left:25.00%;top:50.00%;width:2.50%;height:3.33%"')
+        expect(visual.indexOf('class="bar"')).toBeLessThan(visual.indexOf('class="stage"'))
+    })
+})
+
 describe('real-data compatibility', () => {
     it('legacy checks.tsv (no image column): same-named images are shown as screens S01…, not tied to a case', async () => {
         const fx = await fixture(70, {

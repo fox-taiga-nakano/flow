@@ -116,17 +116,36 @@ function metaList(m: Manifest, E: Escape) {
 const summaryChips = (m: Manifest) =>
     `<ul class="chips" aria-label="判定の集計">${STATUS.map(
         (s) =>
-            `<li><button type="button" class="chip" data-filter="${s}" aria-pressed="false">${esc(STATUS_LABEL[s])} ${m.summary[s]}</button></li>`
+            `<li><button type="button" class="chip${m.summary[s] ? '' : ' zero'}" data-filter="${s}" aria-pressed="false">${esc(STATUS_LABEL[s])} ${m.summary[s]}</button></li>`
     ).join(
         ''
     )}<li><button type="button" class="chip" data-filter="all" aria-pressed="true">すべて ${m.summary.total}</button></li></ul>`
 
-const stageText = (m: Manifest) =>
-    ({
-        検証済: '検証済（すべての確認項目が期待どおり）',
-        検証NG: '検証NG（失敗した確認項目があります）',
-        要確認: '要確認（実施不可・判定不能・記録の不整合があり、検証済にしません）',
-    })[m.recommendedStage]
+const STAGE: Record<string, { tone: string; why: string }> = {
+    検証済: { tone: 'ok', why: 'すべての確認項目が期待どおり' },
+    検証NG: { tone: 'ng', why: '失敗した確認項目があります' },
+    要確認: { tone: 'wn', why: '実施不可・判定不能・記録の不整合があり、検証済にしません' },
+}
+
+/** 判定・件数・要約を先頭にまとめる。SHA の全体や環境は、折りたたんだ詳細に入れる。 */
+function verdictPanel(m: Manifest, E: Escape) {
+    const stage = STAGE[m.recommendedStage] ?? { tone: 'wn', why: '' }
+    const tone = stage.tone
+    // 検証NG は、確認項目がすべて成功でも、テストの失敗だけでなることがある
+    const why = m.recommendedStage === '検証NG' && !m.summary.failed ? '失敗したテストがあります' : stage.why
+    const tests = m.tests.map((t) => `${t.name} ${STATUS_LABEL[t.status] ?? t.status}`)
+    const summary = [
+        `修正前 <code>${esc(short(m.before.sha))}</code> → 修正後 <code>${esc(short(m.after.sha))}</code>`,
+        `検証 ${E(m.after.runAt ?? UNKNOWN)}`,
+        ...tests.map(E),
+    ]
+    return `<section class="verdict v-${tone}" aria-label="判定">
+<p class="big">${esc(m.recommendedStage)}</p><p class="why">${esc(why)}</p>
+${summaryChips(m)}
+<p class="sum">${summary.join('・')}</p>
+<details><summary>コミット・検証環境の詳細</summary>${metaList(m, E)}</details>
+</section>`
+}
 
 export async function renderVerification(m: Manifest, { evidenceDir, config, secrets }: RenderOptions) {
     const budget = new ImageBudget(evidenceDir, config.html_budget_bytes)
@@ -169,12 +188,12 @@ export async function renderVerification(m: Manifest, { evidenceDir, config, sec
                       .join(' ／ ')
                 : ''
             return `<tr id="case-${esc(c.id)}" data-status="${esc(c.verdict.status)}">
-<td><a href="#case-${esc(c.id)}">${esc(c.id)}</a>${c.role === 'prereq' ? '<br><span class="mut">前提</span>' : ''}</td>
-<td><strong>${E(c.title)}</strong>${steps}</td>
-<td>${stBadge(c.before.status)}<span class="mut"> ${esc(repro)}</span><code class="val">${E(c.before.actual)}</code></td>
-<td>${stBadge(c.after.status)}<code class="val${chg ? ' chg' : ''}">${E(c.after.actual)}</code>${chg ? '<span class="mut">修正前から変化</span>' : ''}</td>
-<td><code>${E(c.expected)}</code></td>
-<td>${stBadge(c.verdict.status)}<div>${E(c.verdict.reason)}</div>${links ? `<div>${links}</div>` : ''}</td>
+<td class="id"><a href="#case-${esc(c.id)}">${esc(c.id)}</a>${c.role === 'prereq' ? '<br><span class="mut"> 前提</span>' : ''}</td>
+<td class="vd">${stBadge(c.verdict.status)}</td>
+<td><strong>${E(c.title)}</strong>${c.verdict.reason ? `<div class="why">${E(c.verdict.reason)}</div>` : ''}${links ? `<div>${links}</div>` : ''}${steps}</td>
+<td data-label="期待値"><code>${E(c.expected)}</code></td>
+<td data-label="修正前（実測値）"><span class="rs">${esc(repro)}（${esc(STATUS_LABEL[c.before.status] ?? c.before.status)}）</span><code class="val">${E(c.before.actual)}</code></td>
+<td data-label="修正後（実測値）"><span class="rs rs-${esc(c.after.status)}">${esc(STATUS_LABEL[c.after.status] ?? c.after.status)}</span>${chg ? '<span class="rs">・修正前から変化</span>' : ''}<code class="val${chg ? ' chg' : ''}">${E(c.after.actual)}</code></td>
 </tr>`
         })
         .join('\n')
@@ -209,20 +228,19 @@ export async function renderVerification(m: Manifest, { evidenceDir, config, sec
         ? `<ul>${m.testData.map((t) => `<li>${E(t)}</li>`).join('')}</ul>`
         : '<p class="mut">前提データの記録はありません。</p>'
 
-    const body = `${header(m, E, '検証レポート', `<p>判定：<strong>${esc(stageText(m))}</strong></p>`)}
-${metaList(m, E)}
-${summaryChips(m)}
+    const body = `${header(m, E, '検証レポート')}
+${verdictPanel(m, E)}
 ${consist}
 <h2 id="cases">確認項目</h2>
 <div class="toolbar" hidden><input type="search" id="q" placeholder="確認項目・値・理由を検索" aria-label="確認項目を検索"><button type="button" class="tbtn" id="expand">操作手順をすべて開く</button><span id="shown" class="mut" role="status"></span></div>
-<div class="tw"><table><thead><tr><th>ID</th><th>確認項目</th><th>修正前（実測値）</th><th>修正後（実測値）</th><th>期待値</th><th>判定・理由</th></tr></thead><tbody>
+<div class="tw all"><table class="cases"><thead><tr><th>ID</th><th>判定</th><th class="c-item">確認項目・理由</th><th class="c-val">期待値</th><th class="c-val">修正前（実測値）</th><th class="c-val">修正後（実測値）</th></tr></thead><tbody>
 ${rowsHtml || '<tr><td colspan="6">確認項目がありません</td></tr>'}
 </tbody></table></div>
 <p class="mut">修正前の「失敗」は不具合の再現を、修正後の「失敗」は修正されていないことを表します。画面の差分の有無だけでは成功にしません。実測値が「${UNKNOWN}」のものは、記録できなかったため推測で補っていません。</p>
 <h2>前提データ</h2>${data}
 <h2>未確認事項</h2>${unver}
 <h2>テスト・型チェック</h2>${testsHtml}
-${figs ? `<h2>スクリーンショット</h2><p class="mut">画像をクリックすると原寸で開きます（Esc で閉じる）。${omitted.length ? `容量の都合で掲載していない画像：${omitted.map(esc).join('、')}（元ファイルは operation-evidence を参照）。` : ''}</p><div class="shots">${figs}</div>` : ''}
+${figs ? `<h2>スクリーンショット</h2><p class="mut">画像をクリックすると拡大して表示します（Esc で閉じる）。${omitted.length ? `容量の都合で掲載していない画像：${omitted.map(esc).join('、')}（元ファイルは operation-evidence を参照）。` : ''}</p><div class="shots">${figs}</div>` : ''}
 <footer>修正前 ${esc(short(m.before.sha))} → 修正後 ${esc(short(m.after.sha))}。このレポートは検証結果から自動で作成しています。${m.sample ? '' : '機密情報は掲載前にマスクしています。'}</footer>`
     const html = page({ title: `検証レポート #${m.issue.number}`, body, code: VERIFY_JS, id: 'fe-verify' })
     return { html, embedded: budget.used, omitted: budget.skipped }
@@ -266,34 +284,50 @@ export async function renderVisual(m: Manifest, { evidenceDir, config, secrets }
                 : c.expectedChange === false
                   ? '変更が無いことを期待（差分があれば想定外）'
                   : '未指定'
+        // 変わった範囲を囲む枠。画面のほぼ全体が変わったときは、場所の手がかりにならないので付けない
+        const box = v.diff?.bbox
+        const area = v.sizes?.after
+        const pct = (n: number, of: number) => `${((n / of) * 100).toFixed(2)}%`
+        const mark =
+            box && area && (box.w * box.h) / (area.width * area.height) < 0.8
+                ? `<span class="hl" style="left:${pct(box.x, area.width)};top:${pct(box.y, area.height)};width:${pct(box.w, area.width)};height:${pct(box.h, area.height)}"></span>`
+                : ''
         const fig = (
-            cls: string,
+            kind: 'before' | 'after' | 'diff',
             label: string,
-            lbl: string,
             src: string | null | undefined,
             size?: { width: number; height: number }
         ) =>
             src
-                ? `<figure class="${cls}"><img alt="${esc(c.id)} ${esc(label)}" src="${src}"${size ? ` width="${size.width}" height="${size.height}"` : ''}><figcaption><span class="lbl lbl-${lbl === '差分' ? 'diff' : cls.includes('before') ? 'before' : 'after'}">${esc(label)}</span>${size ? ` ${size.width}x${size.height}` : ''}</figcaption></figure>`
+                ? `<figure class="f-${kind}${kind === 'before' ? ' on' : ''}"><figcaption><span class="lbl lbl-${kind}">${esc(label)}</span>${size ? ` ${size.width}x${size.height}` : ''}</figcaption><div class="im"><img alt="${esc(c.id)} ${esc(label)}" src="${src}"${size ? ` width="${size.width}" height="${size.height}"` : ''}>${kind === 'diff' ? '' : mark}</div></figure>`
                 : ''
         const diffInfo = v.diff
             ? `${v.diff.changedPixels.toLocaleString('ja-JP')} / ${v.diff.comparedPixels.toLocaleString('ja-JP')} 画素が変化（${(v.diff.ratio * 100).toFixed(2)}%）${v.diff.maskedPixels ? `、マスク ${v.diff.maskedPixels.toLocaleString('ja-JP')} 画素を除外` : ''}。差分は見た目の確認用で、判定には使いません`
             : v.note || '比較しません'
+        // 先に見る 2 つだけを画像の上に出し、記録がないものと残りは詳細に入れる
+        const look = [
+            ['変更内容', c.change],
+            ['確認してほしい箇所', c.lookAt],
+        ]
+        const top = look.filter(([, value]) => value)
+        const rest = [
+            ['確認項目', c.label],
+            ['撮影した画面', c.screen],
+            ['操作内容', c.steps.join(' → ')],
+            ...look.filter(([, value]) => !value),
+            ['期待する変更か', expectedChange],
+            ['画像の差', diffInfo],
+        ]
+        const dl = (items: (string | undefined)[][]) =>
+            items.map(([k, value]) => `<dt>${esc(k)}</dt><dd>${E(value || UNKNOWN)}</dd>`).join('')
         sections.push(`<section class="vcase" id="case-${esc(c.id)}">
 <h3>${esc(c.id)} ${E(c.title)} ${c.noVerdict ? '' : stBadge(c.verdict.status)}</h3>
-<dl>
-<dt>確認項目</dt><dd>${E(c.label)}</dd>
-<dt>撮影した画面</dt><dd>${E(c.screen || UNKNOWN)}</dd>
-<dt>操作内容</dt><dd>${c.steps.length ? E(c.steps.join(' → ')) : UNKNOWN}</dd>
-<dt>変更内容</dt><dd>${E(c.change || UNKNOWN)}</dd>
-<dt>確認してほしい箇所</dt><dd>${E(c.lookAt || UNKNOWN)}</dd>
-<dt>期待する変更か</dt><dd>${esc(expectedChange)}</dd>
-<dt>画像の差</dt><dd>${E(diffInfo)}</dd>
-</dl>
-<div class="stage" data-mode="stack" data-comparable="${cmp ? 1 : 0}"${cmp ? '' : ' data-fit="natural"'}>
-<div class="vp">${fig('f-before on', '修正前', 'b', b, v.sizes?.before)}${fig('f-after', '修正後', 'a', a, v.sizes?.after)}${cmp ? fig('f-diff', '差分', 'd', d, v.sizes?.after) : ''}</div>
-</div>
+${top.length ? `<dl class="look">${dl(top)}</dl>` : ''}
+<details><summary>確認項目・操作内容などの詳細</summary><dl>${dl(rest)}</dl></details>
 <div class="bar" role="group" aria-label="比較の表示方法"></div>
+<div class="stage" data-mode="stack" data-comparable="${cmp ? 1 : 0}"${cmp ? '' : ' data-fit="natural"'}>
+<div class="vp">${fig('before', '修正前', b, v.sizes?.before)}${fig('after', '修正後', a, v.sizes?.after)}${cmp ? fig('diff', '差分', d, v.sizes?.after) : ''}</div>
+</div>
 </section>`)
     }
     const pick = sections.length

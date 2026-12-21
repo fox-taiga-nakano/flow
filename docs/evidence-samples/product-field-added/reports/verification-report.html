@@ -57,6 +57,9 @@
             * {
                 box-sizing: border-box;
             }
+            [hidden] {
+                display: none !important;
+            }
             body {
                 margin: 0;
                 background: var(--bg);
@@ -132,6 +135,43 @@
                 margin: 0;
                 word-break: break-all;
             }
+            .verdict {
+                border: 1px solid var(--bd);
+                border-left: 6px solid var(--vc);
+                border-radius: 6px;
+                background: var(--sub);
+                padding: 12px 16px;
+                margin: 12px 0;
+            }
+            .v-ok {
+                --vc: var(--ok);
+            }
+            .v-ng {
+                --vc: var(--ng);
+            }
+            .v-wn {
+                --vc: var(--wn);
+            }
+            .verdict .big {
+                margin: 0;
+                font-size: 24px;
+                line-height: 1.3;
+                font-weight: 700;
+                color: var(--vc);
+            }
+            .verdict .why {
+                margin: 2px 0 0;
+            }
+            .verdict .chips {
+                margin: 12px 0;
+            }
+            .verdict .sum {
+                margin: 0;
+                color: var(--mut);
+            }
+            .verdict details {
+                margin-top: 6px;
+            }
             .chips {
                 display: flex;
                 flex-wrap: wrap;
@@ -151,6 +191,10 @@
             }
             button.chip {
                 cursor: pointer;
+                background: var(--bg);
+            }
+            .chip.zero {
+                color: var(--mut);
             }
             button.chip[aria-pressed='true'] {
                 outline: 2px solid var(--acc);
@@ -217,16 +261,17 @@
                 font: inherit;
             }
             .tw {
-                overflow: auto;
+                overflow-x: auto;
                 border: 1px solid var(--bd);
                 border-radius: 6px;
-                max-height: 78vh;
+            }
+            .tw.all {
+                overflow: visible;
             }
             table {
                 border-collapse: separate;
                 border-spacing: 0;
                 width: 100%;
-                min-width: 760px;
             }
             th,
             td {
@@ -246,20 +291,52 @@
                 outline: 2px solid var(--acc);
                 outline-offset: -2px;
             }
-            tr[data-status='failed'] td:first-child {
-                border-left: 4px solid var(--ng);
+            tbody tr {
+                scroll-margin-top: 48px;
             }
-            tr[data-status='blocked'] td:first-child {
-                border-left: 4px double var(--wn);
+            tr[data-status='failed'] {
+                --sb: 4px solid var(--ng);
             }
-            tr[data-status='inconclusive'] td:first-child {
-                border-left: 4px dotted var(--bl);
+            tr[data-status='blocked'] {
+                --sb: 4px double var(--wn);
             }
-            tr[data-status='skipped'] td:first-child {
-                border-left: 4px dashed var(--in);
+            tr[data-status='inconclusive'] {
+                --sb: 4px dotted var(--bl);
             }
-            tr[data-status='passed'] td:first-child {
-                border-left: 4px solid var(--ok);
+            tr[data-status='skipped'] {
+                --sb: 4px dashed var(--in);
+            }
+            tr[data-status='passed'] {
+                --sb: 4px solid var(--ok);
+            }
+            tr[data-status] td:first-child {
+                border-left: var(--sb);
+            }
+            .cases tbody tr:last-child td {
+                border-bottom: 0;
+            }
+            .cases .id,
+            .cases .vd {
+                white-space: nowrap;
+            }
+            .cases .c-item {
+                width: 36%;
+            }
+            .cases .c-val {
+                width: 18%;
+            }
+            .cases .why {
+                margin-top: 2px;
+            }
+            .rs {
+                font-size: 12px;
+                color: var(--mut);
+            }
+            .rs-failed {
+                color: var(--ng);
+            }
+            .rs-passed {
+                color: var(--ok);
             }
             .chg {
                 background: var(--chg);
@@ -348,6 +425,15 @@
                 margin: 12px 0;
                 padding: 10px 12px;
             }
+            .vcase .look {
+                font-size: 15px;
+            }
+            .vcase .look dd {
+                font-weight: 600;
+            }
+            .vcase details {
+                margin: 4px 0;
+            }
             .vcase dl {
                 display: grid;
                 grid-template-columns: max-content 1fr;
@@ -371,10 +457,37 @@
             .stage figure {
                 margin-bottom: 8px;
             }
-            .stage img {
+            .stage figcaption {
+                margin: 0;
+                padding: 4px 6px;
+            }
+            .im {
+                position: relative;
                 width: calc(var(--z, 1)*100%);
+            }
+            .stage img {
+                width: 100%;
                 max-width: none;
                 border: 0;
+                border-radius: 0;
+            }
+            .stage[data-fit='natural'] .im {
+                width: max-content;
+            }
+            .stage[data-fit='natural'] img {
+                width: auto;
+                zoom: var(--z, 1);
+            }
+            .hl {
+                position: absolute;
+                pointer-events: none;
+                border-radius: 2px;
+                outline: 3px solid var(--ng);
+                outline-offset: 3px;
+                box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85);
+            }
+            .stage[data-hl='0'] .hl {
+                display: none;
             }
             .stage[data-mode='side'] .vp {
                 display: grid;
@@ -407,8 +520,14 @@
             .stage[data-mode='slider'] .f-diff {
                 display: none;
             }
-            .stage[data-mode='slider'] .f-after {
+            .stage[data-mode='slider'] .f-after .im {
                 clip-path: inset(0 0 0 var(--pos, 50%));
+            }
+            .stage[data-mode='slider'] figure {
+                width: calc(var(--z, 1)*100%);
+            }
+            .stage[data-mode='slider'] .im {
+                width: 100%;
             }
             .stage[data-mode='slider'] figcaption {
                 display: none;
@@ -425,23 +544,63 @@
             .stage[data-mode='slider'] .f-after {
                 position: relative;
             }
+            .grip {
+                display: none;
+            }
+            .stage[data-mode='slider'] .grip {
+                display: block;
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: clamp(0px, calc(var(--pos, 50%) - 16px), calc(100% - 32px));
+                width: 32px;
+                outline: 0;
+            }
             .stage[data-mode='slider'] .f-after::after {
                 content: '';
                 position: absolute;
                 top: 0;
                 bottom: 0;
-                left: var(--pos, 50%);
-                width: 6px;
+                left: clamp(0px, calc(var(--pos, 50%) - 1px), calc(100% - 2px));
+                width: 2px;
                 pointer-events: none;
-                background: linear-gradient(90deg, #000 0 1px, #fff 1px 5px, #000 5px 6px);
-                box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+                background: #fff;
+                box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+            }
+            .grip::before {
+                content: '';
+                box-sizing: border-box;
+                position: absolute;
+                z-index: 1;
+                top: 50%;
+                left: 0;
+                width: 32px;
+                height: 32px;
+                margin-top: -16px;
+                border-radius: 50%;
+                border: 2px solid #fff;
+                background: rgba(255, 255, 255, 0.55);
+                backdrop-filter: blur(6px);
+                box-shadow:
+                    0 0 0 1px rgba(0, 0, 0, 0.35),
+                    0 1px 6px rgba(0, 0, 0, 0.4);
+            }
+            .grip:focus-visible::before {
+                outline: 3px solid var(--acc);
+                outline-offset: 2px;
             }
             .bar {
                 display: none;
                 flex-wrap: wrap;
                 gap: 6px;
                 align-items: center;
-                margin-top: 6px;
+                margin-top: 8px;
+            }
+            .bar .sep {
+                width: 1px;
+                height: 20px;
+                background: var(--bd);
+                margin: 0 4px;
             }
             .js .bar {
                 display: flex;
@@ -460,16 +619,7 @@
                 outline: 2px solid var(--acc);
                 outline-offset: 1px;
             }
-            .bar input[type='range'] {
-                width: 200px;
-            }
-            .pos {
-                display: none;
-            }
-            .stage[data-mode='slider'] + .bar .pos,
-            .bar .pos.on {
-                display: inline-flex;
-            }
+
             .nav {
                 display: flex;
                 flex-wrap: wrap;
@@ -487,6 +637,56 @@
                 color: var(--fg);
                 background: var(--sub);
             }
+            dialog.shot {
+                width: 96vw;
+                height: 94vh;
+                max-width: none;
+                max-height: none;
+                padding: 0;
+                border: 1px solid var(--bd);
+                border-radius: 8px;
+                background: var(--bg);
+                color: var(--fg);
+                overflow: hidden;
+            }
+            dialog.shot[open] {
+                display: flex;
+                flex-direction: column;
+            }
+            dialog.shot::backdrop {
+                background: rgba(0, 0, 0, 0.6);
+            }
+            .shot-h {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                padding: 8px 12px;
+                border-bottom: 1px solid var(--bd);
+            }
+            .shot-h .t {
+                flex: 1;
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+            .shot-b {
+                flex: 1;
+                min-height: 0;
+                overflow: auto;
+                display: flex;
+                padding: 12px;
+                background: var(--sub);
+            }
+            .shot-b img {
+                margin: auto;
+                max-width: 100%;
+                max-height: 100%;
+                background: #fff;
+            }
+            .shot-b.full img {
+                max-width: none;
+                max-height: none;
+                flex: none;
+            }
             footer {
                 margin: 32px 0 8px;
                 color: var(--mut);
@@ -501,6 +701,51 @@
                 }
                 .stage[data-mode='side'] .vp {
                     grid-template-columns: 1fr;
+                }
+            }
+            @media (max-width: 800px) {
+                .cases thead {
+                    position: absolute;
+                    width: 1px;
+                    height: 1px;
+                    overflow: hidden;
+                    clip-path: inset(50%);
+                }
+                .cases,
+                .cases tbody,
+                .cases tr,
+                .cases td {
+                    display: block;
+                    width: auto;
+                }
+                .cases tr {
+                    border-left: var(--sb);
+                    border-bottom: 1px solid var(--bd);
+                    padding: 8px 0;
+                }
+                .cases tbody tr:last-child {
+                    border-bottom: 0;
+                }
+                .cases td,
+                .cases tr[data-status] td:first-child {
+                    border: 0;
+                    padding: 3px 12px;
+                }
+                .cases .id,
+                .cases .vd {
+                    display: inline-block;
+                }
+                .cases .id br {
+                    display: none;
+                }
+                .cases .vd {
+                    padding-left: 0;
+                }
+                .cases td[data-label]::before {
+                    content: attr(data-label);
+                    display: block;
+                    color: var(--mut);
+                    font-size: 12px;
                 }
             }
             @media (prefers-reduced-motion: no-preference) {
@@ -531,38 +776,59 @@
                     <strong>Issue #2</strong> 【サンプル】商品の編集画面に在庫設定の枠を追加する ／
                     <strong>PR #1</strong>
                 </p>
-                <p>判定：<strong>検証済（すべての確認項目が期待どおり）</strong></p>
             </header>
-            <dl class="meta">
-                <dt>リポジトリ</dt>
-                <dd>example-org/example-app</dd>
-                <dt>対象ブランチ</dt>
-                <dd>未取得</dd>
-                <dt>修正前のコミット</dt>
-                <dd>1111111（1111111111111111111111111111111111111111）</dd>
-                <dt>修正後のコミット</dt>
-                <dd>2222222（2222222222222222222222222222222222222222）</dd>
-                <dt>検証日時</dt>
-                <dd>修正前 2026-12-16T10:00:00／修正後 2026-12-17T15:30:00</dd>
-                <dt>検証環境</dt>
-                <dd>viewport 1280x720・deviceScaleFactor 1・chromium・locale ja-JP・timezone Asia/Tokyo</dd>
-                <dt>レポート作成</dt>
-                <dd>2026-12-21T12:11:33</dd>
-            </dl>
-            <ul class="chips" aria-label="判定の集計">
-                <li><button type="button" class="chip" data-filter="passed" aria-pressed="false">成功 2</button></li>
-                <li><button type="button" class="chip" data-filter="failed" aria-pressed="false">失敗 0</button></li>
-                <li><button type="button" class="chip" data-filter="skipped" aria-pressed="false">未実施 0</button></li>
-                <li>
-                    <button type="button" class="chip" data-filter="blocked" aria-pressed="false">実施不可 0</button>
-                </li>
-                <li>
-                    <button type="button" class="chip" data-filter="inconclusive" aria-pressed="false">
-                        判定不能 0
-                    </button>
-                </li>
-                <li><button type="button" class="chip" data-filter="all" aria-pressed="true">すべて 2</button></li>
-            </ul>
+            <section class="verdict v-ok" aria-label="判定">
+                <p class="big">検証済</p>
+                <p class="why">すべての確認項目が期待どおり</p>
+                <ul class="chips" aria-label="判定の集計">
+                    <li>
+                        <button type="button" class="chip" data-filter="passed" aria-pressed="false">成功 2</button>
+                    </li>
+                    <li>
+                        <button type="button" class="chip zero" data-filter="failed" aria-pressed="false">
+                            失敗 0
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="chip zero" data-filter="skipped" aria-pressed="false">
+                            未実施 0
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="chip zero" data-filter="blocked" aria-pressed="false">
+                            実施不可 0
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="chip zero" data-filter="inconclusive" aria-pressed="false">
+                            判定不能 0
+                        </button>
+                    </li>
+                    <li><button type="button" class="chip" data-filter="all" aria-pressed="true">すべて 2</button></li>
+                </ul>
+                <p class="sum">
+                    修正前 <code>1111111</code> → 修正後 <code>2222222</code>・検証 2026-12-17T15:30:00・単体テスト 成功
+                </p>
+                <details>
+                    <summary>コミット・検証環境の詳細</summary>
+                    <dl class="meta">
+                        <dt>リポジトリ</dt>
+                        <dd>example-org/example-app</dd>
+                        <dt>対象ブランチ</dt>
+                        <dd>未取得</dd>
+                        <dt>修正前のコミット</dt>
+                        <dd>1111111（1111111111111111111111111111111111111111）</dd>
+                        <dt>修正後のコミット</dt>
+                        <dd>2222222（2222222222222222222222222222222222222222）</dd>
+                        <dt>検証日時</dt>
+                        <dd>修正前 2026-12-16T10:00:00／修正後 2026-12-17T15:30:00</dd>
+                        <dt>検証環境</dt>
+                        <dd>viewport 1280x720・deviceScaleFactor 1・chromium・locale ja-JP・timezone Asia/Tokyo</dd>
+                        <dt>レポート作成</dt>
+                        <dd>2026-12-21T13:30:20</dd>
+                    </dl>
+                </details>
+            </section>
 
             <h2 id="cases">確認項目</h2>
             <div class="toolbar" hidden>
@@ -574,23 +840,28 @@
                     操作手順をすべて開く</button
                 ><span id="shown" class="mut" role="status"></span>
             </div>
-            <div class="tw">
-                <table>
+            <div class="tw all">
+                <table class="cases">
                     <thead>
                         <tr>
                             <th>ID</th>
-                            <th>確認項目</th>
-                            <th>修正前（実測値）</th>
-                            <th>修正後（実測値）</th>
-                            <th>期待値</th>
-                            <th>判定・理由</th>
+                            <th>判定</th>
+                            <th class="c-item">確認項目・理由</th>
+                            <th class="c-val">期待値</th>
+                            <th class="c-val">修正前（実測値）</th>
+                            <th class="c-val">修正後（実測値）</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr id="case-C01" data-status="passed">
-                            <td><a href="#case-C01">C01</a></td>
+                            <td class="id"><a href="#case-C01">C01</a></td>
+                            <td class="vd"><span class="st st-passed">成功</span></td>
                             <td>
                                 <strong>在庫設定の枠が基本情報の下にある</strong>
+                                <div>
+                                    <a href="#shot-C01-before">修正前の画像</a> ／
+                                    <a href="#shot-C01-after">修正後の画像</a>
+                                </div>
                                 <details>
                                     <summary>操作手順（2）</summary>
                                     <ol>
@@ -599,44 +870,32 @@
                                     </ol>
                                 </details>
                             </td>
-                            <td>
-                                <span class="st st-failed">失敗</span><span class="mut"> 再現した</span
-                                ><code class="val">枠なし</code>
+                            <td data-label="期待値"><code>在庫設定</code></td>
+                            <td data-label="修正前（実測値）">
+                                <span class="rs">再現した（失敗）</span><code class="val">枠なし</code>
                             </td>
-                            <td>
-                                <span class="st st-passed">成功</span><code class="val chg">枠あり（基本情報の下）</code
-                                ><span class="mut">修正前から変化</span>
-                            </td>
-                            <td><code>在庫設定</code></td>
-                            <td>
-                                <span class="st st-passed">成功</span>
-                                <div></div>
-                                <div>
-                                    <a href="#shot-C01-before">修正前の画像</a> ／
-                                    <a href="#shot-C01-after">修正後の画像</a>
-                                </div>
+                            <td data-label="修正後（実測値）">
+                                <span class="rs rs-passed">成功</span><span class="rs">・修正前から変化</span
+                                ><code class="val chg">枠あり（基本情報の下）</code>
                             </td>
                         </tr>
                         <tr id="case-C02" data-status="passed">
-                            <td><a href="#case-C02">C02</a></td>
-                            <td><strong>入荷通知の選択肢がある</strong></td>
+                            <td class="id"><a href="#case-C02">C02</a></td>
+                            <td class="vd"><span class="st st-passed">成功</span></td>
                             <td>
-                                <span class="st st-failed">失敗</span><span class="mut"> 再現した</span
-                                ><code class="val">項目なし</code>
-                            </td>
-                            <td>
-                                <span class="st st-passed">成功</span
-                                ><code class="val chg">項目あり（初期値: 送らない）</code
-                                ><span class="mut">修正前から変化</span>
-                            </td>
-                            <td><code>入荷通知</code></td>
-                            <td>
-                                <span class="st st-passed">成功</span>
-                                <div></div>
+                                <strong>入荷通知の選択肢がある</strong>
                                 <div>
                                     <a href="#shot-C02-before">修正前の画像</a> ／
                                     <a href="#shot-C02-after">修正後の画像</a>
                                 </div>
+                            </td>
+                            <td data-label="期待値"><code>入荷通知</code></td>
+                            <td data-label="修正前（実測値）">
+                                <span class="rs">再現した（失敗）</span><code class="val">項目なし</code>
+                            </td>
+                            <td data-label="修正後（実測値）">
+                                <span class="rs rs-passed">成功</span><span class="rs">・修正前から変化</span
+                                ><code class="val chg">項目あり（初期値: 送らない）</code>
                             </td>
                         </tr>
                     </tbody>
@@ -673,7 +932,7 @@
                 </table>
             </div>
             <h2>スクリーンショット</h2>
-            <p class="mut">画像をクリックすると原寸で開きます（Esc で閉じる）。</p>
+            <p class="mut">画像をクリックすると拡大して表示します（Esc で閉じる）。</p>
             <div class="shots">
                 <figure id="shot-C01-before">
                     <a href="#shot-C01-before"
@@ -733,10 +992,22 @@
             if(count)count.textContent=n+' / '+rows.length+' 件を表示'}
             chips.forEach(function(b){b.addEventListener('click',function(){cur=b.getAttribute('data-filter');chips.forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});apply()})});
             if(q)q.addEventListener('input',apply);
-            var tb=d.querySelector('.toolbar');if(tb)tb.hidden=false;
+            var tb=d.querySelector('.toolbar[hidden]');if(tb)tb.hidden=false;
             var ex=d.getElementById('expand');if(ex){var open=false;ex.addEventListener('click',function(){open=!open;[].forEach.call(d.querySelectorAll('tbody details'),function(x){x.open=open});ex.textContent=open?'操作手順をすべて閉じる':'操作手順をすべて開く'})}
             var th=d.getElementById('theme');if(th){th.hidden=false;th.addEventListener('click',function(){var dark=root.getAttribute('data-theme')==='dark'||(!root.getAttribute('data-theme')&&matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);root.setAttribute('data-theme',dark?'light':'dark')})}
             d.addEventListener('keydown',function(e){if(e.key==='Escape'&&location.hash.indexOf('#shot-')===0){location.hash='#'}});
+            function mk(t,c,x){var e=d.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e}
+            var dlg=mk('dialog','shot');
+            if(dlg.showModal){var hd=mk('div','shot-h'),ti=mk('span','t'),fu=mk('button','tbtn'),cl=mk('button','tbtn','閉じる'),bd=mk('div','shot-b'),im=mk('img');
+            fu.type=cl.type='button';hd.appendChild(ti);hd.appendChild(fu);hd.appendChild(cl);bd.appendChild(im);dlg.appendChild(hd);dlg.appendChild(bd);d.body.appendChild(dlg);
+            function full(on){bd.className='shot-b'+(on?' full':'');fu.textContent=on?'画面に合わせる':'原寸で表示'}
+            fu.addEventListener('click',function(){full(bd.className==='shot-b')});cl.addEventListener('click',function(){dlg.close()});
+            dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
+            dlg.addEventListener('close',function(){root.style.overflow=''});
+            d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#shot-"]');if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;
+            var f=d.getElementById(a.getAttribute('href').slice(1)),src=f&&f.querySelector('img');if(!src)return;e.preventDefault();
+            im.src=src.src;im.alt=src.alt;var cp=f.querySelector('figcaption').cloneNode(true),bk=cp.querySelector('.back');if(bk)bk.remove();ti.textContent=cp.textContent.trim();dlg.setAttribute('aria-label',src.alt);
+            full(false);root.style.overflow='hidden';dlg.showModal()})}
             apply()})();
         </script>
         <script>
