@@ -330,15 +330,19 @@ ${top.length ? `<dl class="look">${dl(top)}</dl>` : ''}
 </div>
 </section>`)
     }
-    const pick = sections.length
-        ? `<label class="toolbar">検証ケース <select id="pick" hidden>${targets
-              .filter((c) => !skipped.includes(c.id))
-              .map((c) => `<option value="case-${esc(c.id)}">${esc(c.id)} ${E(c.title)}</option>`)
-              .join('')}</select></label><ul class="nav">${targets
-              .filter((c) => !skipped.includes(c.id))
-              .map((c) => `<li><a href="#case-${esc(c.id)}">${esc(c.id)}</a></li>`)
-              .join('')}</ul>`
-        : ''
+    // 件数が多いときは ID だけにして、一覧が画像を押し下げないようにする
+    const shown = targets.filter((c) => !skipped.includes(c.id))
+    const compact = shown.length > 12
+    const pick =
+        shown.length > 1
+            ? `<nav class="cnav${compact ? ' compact' : ''}" aria-label="確認項目"><ul>${shown
+                  .map((c) => {
+                      const status = c.noVerdict ? '' : c.verdict.status
+                      const label = status ? `${STATUS_LABEL[status] ?? status}：` : ''
+                      return `<li><a href="#case-${esc(c.id)}" title="${esc(label)}${esc(c.id)} ${E(c.title)}"><span class="dot dot-${esc(status || 'none')}" aria-hidden="true"></span><b>${esc(c.id)}</b><span class="nm">${E(c.title)}</span></a></li>`
+                  })
+                  .join('')}</ul></nav>`
+            : ''
     const body = `${header(m, E, '画面の変更（修正前後の比較）', `<p class="mut">修正前 <code>${esc(short(m.before.sha))}</code> → 修正後 <code>${esc(short(m.after.sha))}</code>／viewport ${E(m.environment.viewport)}・${E(m.environment.browser)}</p>`)}
 ${pick}
 ${sections.join('\n') || '<p>画面の比較対象がありません。</p>'}

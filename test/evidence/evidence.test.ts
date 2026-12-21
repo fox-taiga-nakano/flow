@@ -951,6 +951,34 @@ describe('report layout', () => {
         expect(visual).toContain('style="left:25.00%;top:50.00%;width:2.50%;height:3.33%"')
         expect(visual.indexOf('class="bar"')).toBeLessThan(visual.indexOf('class="stage"'))
     })
+    it('lists the compared cases once, and leaves out a case whose images were not embedded', async () => {
+        const rows = (s: string): Row[] => [
+            [s, 'A', 'a', 'C01', 'a', '01'],
+            [s, 'B', 'b', 'C02', 'b', '02'],
+        ]
+        const imgs = async () => ({ '01': await png(40, 30), '02': await png(40, 30) })
+        const fx = await fixture(72, {
+            before: rows('NG'),
+            after: rows('OK'),
+            beforeImgs: await imgs(),
+            afterImgs: await imgs(),
+        })
+        expect((await build(72, fx)).code).toBe(0)
+        const visual = () => fs.readFile(path.join(fx.ev, 'reports', 'visual-diff.html'), 'utf8')
+        const links = (html: string) => [...html.matchAll(/<li><a href="#(case-[^"]+)"/g)].map((m) => m[1])
+        expect(links(await visual())).toEqual(['case-C01', 'case-C02'])
+        expect(await visual()).not.toContain('<select')
+        const workflow = path.join(fx.project, '.flow', 'WORKFLOW.md')
+        await fs.writeFile(
+            workflow,
+            (await fs.readFile(workflow, 'utf8')).replace('  mode: both\n', '  mode: both\n  html_budget_bytes: 1\n')
+        )
+        await build(72, fx)
+        const html = await visual()
+        for (const id of links(html)) {
+            expect(html).toContain(`<section class="vcase" id="${id}"`)
+        }
+    })
 })
 
 describe('real-data compatibility', () => {

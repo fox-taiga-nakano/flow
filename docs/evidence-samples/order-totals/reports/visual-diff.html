@@ -620,22 +620,76 @@
                 outline-offset: 1px;
             }
 
-            .nav {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 6px;
-                margin: 8px 0;
+            .cnav ul {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+                gap: 8px;
+                margin: 16px 0;
                 padding: 0;
                 list-style: none;
             }
-            .nav a {
-                display: inline-block;
+            .cnav a {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                height: 100%;
+                padding: 8px 12px;
                 border: 1px solid var(--bd);
-                border-radius: 6px;
-                padding: 2px 8px;
-                text-decoration: none;
+                border-radius: 8px;
                 color: var(--fg);
+                text-decoration: none;
+            }
+            .cnav a:hover {
+                border-color: var(--acc);
                 background: var(--sub);
+            }
+            .cnav a:focus-visible {
+                outline: 2px solid var(--acc);
+                outline-offset: 2px;
+            }
+            .cnav b {
+                font-size: 12px;
+                color: var(--mut);
+            }
+            .cnav .nm {
+                flex: 1;
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+            .cnav.compact ul {
+                display: flex;
+                flex-wrap: wrap;
+            }
+            .cnav.compact a {
+                padding: 4px 10px;
+            }
+            .cnav.compact b {
+                color: inherit;
+            }
+            .cnav.compact .nm {
+                display: none;
+            }
+            .dot {
+                flex: none;
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: var(--in);
+            }
+            .dot-passed {
+                background: var(--ok);
+            }
+            .dot-failed {
+                background: var(--ng);
+            }
+            .dot-blocked {
+                background: var(--wn);
+            }
+            .dot-inconclusive {
+                background: var(--bl);
+            }
+            .vcase {
+                scroll-margin-top: 12px;
             }
             dialog.shot {
                 width: 96vw;
@@ -780,21 +834,34 @@
                     修正前 <code>1111111</code> → 修正後 <code>2222222</code>／viewport 1280x720・chromium
                 </p>
             </header>
-            <label class="toolbar"
-                >検証ケース
-                <select id="pick" hidden>
-                    <option value="case-C02">C02 条件を超える注文が送料無料になる</option>
-                    <option value="case-C03">C03 条件ちょうどの注文も送料無料になる</option>
-                    <option value="case-C04">C04 条件に満たない注文は変わらない</option>
-                    <option value="case-C05">C05 CSV 出力の列が変わらない</option>
-                </select></label
-            >
-            <ul class="nav">
-                <li><a href="#case-C02">C02</a></li>
-                <li><a href="#case-C03">C03</a></li>
-                <li><a href="#case-C04">C04</a></li>
-                <li><a href="#case-C05">C05</a></li>
-            </ul>
+            <nav class="cnav" aria-label="確認項目">
+                <ul>
+                    <li>
+                        <a href="#case-C02" title="成功：C02 条件を超える注文が送料無料になる"
+                            ><span class="dot dot-passed" aria-hidden="true"></span><b>C02</b
+                            ><span class="nm">条件を超える注文が送料無料になる</span></a
+                        >
+                    </li>
+                    <li>
+                        <a href="#case-C03" title="成功：C03 条件ちょうどの注文も送料無料になる"
+                            ><span class="dot dot-passed" aria-hidden="true"></span><b>C03</b
+                            ><span class="nm">条件ちょうどの注文も送料無料になる</span></a
+                        >
+                    </li>
+                    <li>
+                        <a href="#case-C04" title="成功：C04 条件に満たない注文は変わらない"
+                            ><span class="dot dot-passed" aria-hidden="true"></span><b>C04</b
+                            ><span class="nm">条件に満たない注文は変わらない</span></a
+                        >
+                    </li>
+                    <li>
+                        <a href="#case-C05" title="成功：C05 CSV 出力の列が変わらない"
+                            ><span class="dot dot-passed" aria-hidden="true"></span><b>C05</b
+                            ><span class="nm">CSV 出力の列が変わらない</span></a
+                        >
+                    </li>
+                </ul>
+            </nav>
             <section class="vcase" id="case-C02">
                 <h3>C02 条件を超える注文が送料無料になる <span class="st st-passed">成功</span></h3>
                 <dl class="look">
@@ -1080,7 +1147,7 @@
             zo.addEventListener('click',function(){zoom(z-0.5)});zi.addEventListener('click',function(){zoom(z+0.5)});bar.appendChild(zo);bar.appendChild(zl);bar.appendChild(zi);
             if(st.requestFullscreen&&d.fullscreenEnabled){var fs=el('button',{type:'button'},'全画面');fs.addEventListener('click',function(){try{st.requestFullscreen()}catch(e){}});bar.appendChild(fs)}
             set(cmp?'side':'stack')});
-            var sel=d.getElementById('pick');if(sel){sel.hidden=false;sel.addEventListener('change',function(){location.hash='#'+sel.value})}
+            [].forEach.call(d.querySelectorAll('.cnav a'),function(a){a.addEventListener('click',function(e){var c=d.getElementById(a.getAttribute('href').slice(1));if(!c||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();c.scrollIntoView()})});
             })();
         </script>
         <script>

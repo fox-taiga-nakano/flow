@@ -620,22 +620,76 @@
                 outline-offset: 1px;
             }
 
-            .nav {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 6px;
-                margin: 8px 0;
+            .cnav ul {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+                gap: 8px;
+                margin: 16px 0;
                 padding: 0;
                 list-style: none;
             }
-            .nav a {
-                display: inline-block;
+            .cnav a {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                height: 100%;
+                padding: 8px 12px;
                 border: 1px solid var(--bd);
-                border-radius: 6px;
-                padding: 2px 8px;
-                text-decoration: none;
+                border-radius: 8px;
                 color: var(--fg);
+                text-decoration: none;
+            }
+            .cnav a:hover {
+                border-color: var(--acc);
                 background: var(--sub);
+            }
+            .cnav a:focus-visible {
+                outline: 2px solid var(--acc);
+                outline-offset: 2px;
+            }
+            .cnav b {
+                font-size: 12px;
+                color: var(--mut);
+            }
+            .cnav .nm {
+                flex: 1;
+                min-width: 0;
+                overflow-wrap: anywhere;
+            }
+            .cnav.compact ul {
+                display: flex;
+                flex-wrap: wrap;
+            }
+            .cnav.compact a {
+                padding: 4px 10px;
+            }
+            .cnav.compact b {
+                color: inherit;
+            }
+            .cnav.compact .nm {
+                display: none;
+            }
+            .dot {
+                flex: none;
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: var(--in);
+            }
+            .dot-passed {
+                background: var(--ok);
+            }
+            .dot-failed {
+                background: var(--ng);
+            }
+            .dot-blocked {
+                background: var(--wn);
+            }
+            .dot-inconclusive {
+                background: var(--bl);
+            }
+            .vcase {
+                scroll-margin-top: 12px;
             }
             dialog.shot {
                 width: 96vw;
@@ -823,7 +877,7 @@
                         <dt>検証環境</dt>
                         <dd>viewport 1280x720・deviceScaleFactor 1・chromium・locale ja-JP・timezone Asia/Tokyo</dd>
                         <dt>レポート作成</dt>
-                        <dd>2026-12-21T13:30:21</dd>
+                        <dd>2026-12-21T13:42:16</dd>
                     </dl>
                 </details>
             </section>

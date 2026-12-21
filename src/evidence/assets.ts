@@ -79,8 +79,14 @@ figure:target img{max-width:none}figure:target::before{content:"閉じる: Esc �
 .bar button,.tbtn{border:1px solid var(--bd);background:var(--sub);color:var(--fg);border-radius:6px;padding:3px 10px;font:inherit;cursor:pointer}
 .bar button[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:1px}
 
-.nav{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;padding:0;list-style:none}
-.nav a{display:inline-block;border:1px solid var(--bd);border-radius:6px;padding:2px 8px;text-decoration:none;color:var(--fg);background:var(--sub)}
+.cnav ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:8px;margin:16px 0;padding:0;list-style:none}
+.cnav a{display:flex;align-items:center;gap:8px;height:100%;padding:8px 12px;border:1px solid var(--bd);border-radius:8px;color:var(--fg);text-decoration:none}
+.cnav a:hover{border-color:var(--acc);background:var(--sub)}.cnav a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.cnav b{font-size:12px;color:var(--mut)}.cnav .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.cnav.compact ul{display:flex;flex-wrap:wrap}.cnav.compact a{padding:4px 10px}.cnav.compact b{color:inherit}.cnav.compact .nm{display:none}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--in)}
+.dot-passed{background:var(--ok)}.dot-failed{background:var(--ng)}.dot-blocked{background:var(--wn)}.dot-inconclusive{background:var(--bl)}
+.vcase{scroll-margin-top:12px}
 dialog.shot{width:96vw;height:94vh;max-width:none;max-height:none;padding:0;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);overflow:hidden}
 dialog.shot[open]{display:flex;flex-direction:column}dialog.shot::backdrop{background:rgba(0,0,0,.6)}
 .shot-h{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd)}.shot-h .t{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -162,7 +168,7 @@ var zo=el('button',{type:'button','aria-label':'縮小'},'−'),zl=el('span',{},
 zo.addEventListener('click',function(){zoom(z-0.5)});zi.addEventListener('click',function(){zoom(z+0.5)});bar.appendChild(zo);bar.appendChild(zl);bar.appendChild(zi);
 if(st.requestFullscreen&&d.fullscreenEnabled){var fs=el('button',{type:'button'},'全画面');fs.addEventListener('click',function(){try{st.requestFullscreen()}catch(e){}});bar.appendChild(fs)}
 set(cmp?'side':'stack')});
-var sel=d.getElementById('pick');if(sel){sel.hidden=false;sel.addEventListener('change',function(){location.hash='#'+sel.value})}
+[].forEach.call(d.querySelectorAll('.cnav a'),function(a){a.addEventListener('click',function(e){var c=d.getElementById(a.getAttribute('href').slice(1));if(!c||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();c.scrollIntoView()})});
 })();
 `
 
