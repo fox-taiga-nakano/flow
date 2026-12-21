@@ -979,6 +979,22 @@ describe('report layout', () => {
             expect(html).toContain(`<section class="vcase" id="${id}"`)
         }
     })
+    it('fits a single image and images of different sizes to the width at one scale', async () => {
+        const rows = (s: string): Row[] => [
+            [s, 'A', 'a', 'C01', 'a', '01'],
+            [s, 'B', 'b', 'C02', 'b', '02'],
+        ]
+        const fx = await fixture(73, {
+            before: rows('NG'),
+            after: rows('OK'),
+            beforeImgs: { '02': await png(40, 30) },
+            afterImgs: { '01': await png(1920, 10), '02': await png(80, 30) },
+        })
+        expect((await build(73, fx)).code).toBe(0)
+        const html = await fs.readFile(path.join(fx.ev, 'reports', 'visual-diff.html'), 'utf8')
+        const widths = [...html.matchAll(/<div class="im" style="([^"]+)"/g)].map((m) => m[1])
+        expect(widths).toEqual(['--w:1920px;--f:100.00%', '--w:40px;--f:50.00%', '--w:80px;--f:100.00%'])
+    })
 })
 
 describe('real-data compatibility', () => {

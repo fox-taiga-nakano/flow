@@ -472,11 +472,17 @@
                 border-radius: 0;
             }
             .stage[data-fit='natural'] .im {
-                width: max-content;
+                width: min(calc(var(--z, 1)*var(--f, 100%)), calc(var(--z, 1)*var(--w, 100%)));
             }
-            .stage[data-fit='natural'] img {
-                width: auto;
-                zoom: var(--z, 1);
+            .im[role='button'] {
+                cursor: zoom-in;
+            }
+            .im[role='button']:focus-visible {
+                outline: 3px solid var(--acc);
+                outline-offset: -3px;
+            }
+            .stage[data-mode='slider'] .im {
+                cursor: inherit;
             }
             .hl {
                 position: absolute;
@@ -879,7 +885,7 @@
                         <dt>検証環境</dt>
                         <dd>viewport 1280x720・deviceScaleFactor 1・chromium・locale ja-JP・timezone Asia/Tokyo</dd>
                         <dt>レポート作成</dt>
-                        <dd>2026-12-21T13:42:14</dd>
+                        <dd>2026-12-21T14:06:08</dd>
                     </dl>
                 </details>
             </section>
@@ -1162,18 +1168,23 @@
             var ex=d.getElementById('expand');if(ex){var open=false;ex.addEventListener('click',function(){open=!open;[].forEach.call(d.querySelectorAll('tbody details'),function(x){x.open=open});ex.textContent=open?'操作手順をすべて閉じる':'操作手順をすべて開く'})}
             var th=d.getElementById('theme');if(th){th.hidden=false;th.addEventListener('click',function(){var dark=root.getAttribute('data-theme')==='dark'||(!root.getAttribute('data-theme')&&matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);root.setAttribute('data-theme',dark?'light':'dark')})}
             d.addEventListener('keydown',function(e){if(e.key==='Escape'&&location.hash.indexOf('#shot-')===0){location.hash='#'}});
+
+            function modal(){
             function mk(t,c,x){var e=d.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e}
             var dlg=mk('dialog','shot');
-            if(dlg.showModal){var hd=mk('div','shot-h'),ti=mk('span','t'),fu=mk('button','tbtn'),cl=mk('button','tbtn','閉じる'),bd=mk('div','shot-b'),im=mk('img');
+            if(!dlg.showModal)return null;
+            var hd=mk('div','shot-h'),ti=mk('span','t'),fu=mk('button','tbtn'),cl=mk('button','tbtn','閉じる'),bd=mk('div','shot-b'),im=mk('img');
             fu.type=cl.type='button';hd.appendChild(ti);hd.appendChild(fu);hd.appendChild(cl);bd.appendChild(im);dlg.appendChild(hd);dlg.appendChild(bd);d.body.appendChild(dlg);
             function full(on){bd.className='shot-b'+(on?' full':'');fu.textContent=on?'画面に合わせる':'原寸で表示'}
             fu.addEventListener('click',function(){full(bd.className==='shot-b')});cl.addEventListener('click',function(){dlg.close()});
             dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
             dlg.addEventListener('close',function(){root.style.overflow=''});
-            d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#shot-"]');if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;
+            return function(src,title){im.src=src.src;im.alt=src.alt;ti.textContent=title;dlg.setAttribute('aria-label',src.alt);full(false);root.style.overflow='hidden';dlg.showModal()}}
+
+            var show=modal();
+            if(show)d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#shot-"]');if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;
             var f=d.getElementById(a.getAttribute('href').slice(1)),src=f&&f.querySelector('img');if(!src)return;e.preventDefault();
-            im.src=src.src;im.alt=src.alt;var cp=f.querySelector('figcaption').cloneNode(true),bk=cp.querySelector('.back');if(bk)bk.remove();ti.textContent=cp.textContent.trim();dlg.setAttribute('aria-label',src.alt);
-            full(false);root.style.overflow='hidden';dlg.showModal()})}
+            var cp=f.querySelector('figcaption').cloneNode(true),bk=cp.querySelector('.back');if(bk)bk.remove();show(src,cp.textContent.trim())});
             apply()})();
         </script>
         <script>

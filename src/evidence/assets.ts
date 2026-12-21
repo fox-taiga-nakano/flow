@@ -58,7 +58,8 @@ figure:target img{max-width:none}figure:target::before{content:"閉じる: Esc �
 .stage{margin-top:8px}.stage .vp{overflow:auto;border:1px solid var(--bd);border-radius:4px}
 .stage figure{margin-bottom:8px}.stage figcaption{margin:0;padding:4px 6px}
 .im{position:relative;width:calc(var(--z,1)*100%)}.stage img{width:100%;max-width:none;border:0;border-radius:0}
-.stage[data-fit=natural] .im{width:max-content}.stage[data-fit=natural] img{width:auto;zoom:var(--z,1)}
+.stage[data-fit=natural] .im{width:min(calc(var(--z,1)*var(--f,100%)),calc(var(--z,1)*var(--w,100%)))}
+.im[role=button]{cursor:zoom-in}.im[role=button]:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}.stage[data-mode=slider] .im{cursor:inherit}
 .hl{position:absolute;pointer-events:none;border-radius:2px;outline:3px solid var(--ng);outline-offset:3px;box-shadow:0 0 0 3px rgba(255,255,255,.85)}
 .stage[data-hl="0"] .hl{display:none}
 .stage[data-mode=side] .vp{display:grid;grid-template-columns:1fr 1fr;gap:4px}.stage[data-mode=side] .f-diff{display:none}
@@ -105,6 +106,21 @@ footer{margin:32px 0 8px;color:var(--mut);font-size:12px}
 @media print{.toolbar,.bar{display:none!important}}
 `
 
+/** 画像をその場で拡大するモーダル。dialog が使えない環境では null を返し、呼び出し側はページ内リンクのまま残す。 */
+const MODAL_JS = String.raw`
+function modal(){
+function mk(t,c,x){var e=d.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e}
+var dlg=mk('dialog','shot');
+if(!dlg.showModal)return null;
+var hd=mk('div','shot-h'),ti=mk('span','t'),fu=mk('button','tbtn'),cl=mk('button','tbtn','閉じる'),bd=mk('div','shot-b'),im=mk('img');
+fu.type=cl.type='button';hd.appendChild(ti);hd.appendChild(fu);hd.appendChild(cl);bd.appendChild(im);dlg.appendChild(hd);dlg.appendChild(bd);d.body.appendChild(dlg);
+function full(on){bd.className='shot-b'+(on?' full':'');fu.textContent=on?'画面に合わせる':'原寸で表示'}
+fu.addEventListener('click',function(){full(bd.className==='shot-b')});cl.addEventListener('click',function(){dlg.close()});
+dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
+dlg.addEventListener('close',function(){root.style.overflow=''});
+return function(src,title){im.src=src.src;im.alt=src.alt;ti.textContent=title;dlg.setAttribute('aria-label',src.alt);full(false);root.style.overflow='hidden';dlg.showModal()}}
+`
+
 /** 検証レポートの絞り込み・検索・折りたたみ・画像のモーダル表示・テーマ切り替え。DOM を読むだけで、外部へは何も送らない。 */
 export const VERIFY_JS = String.raw`
 (function(){
@@ -121,26 +137,21 @@ var tb=d.querySelector('.toolbar[hidden]');if(tb)tb.hidden=false;
 var ex=d.getElementById('expand');if(ex){var open=false;ex.addEventListener('click',function(){open=!open;[].forEach.call(d.querySelectorAll('tbody details'),function(x){x.open=open});ex.textContent=open?'操作手順をすべて閉じる':'操作手順をすべて開く'})}
 var th=d.getElementById('theme');if(th){th.hidden=false;th.addEventListener('click',function(){var dark=root.getAttribute('data-theme')==='dark'||(!root.getAttribute('data-theme')&&matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);root.setAttribute('data-theme',dark?'light':'dark')})}
 d.addEventListener('keydown',function(e){if(e.key==='Escape'&&location.hash.indexOf('#shot-')===0){location.hash='#'}});
-function mk(t,c,x){var e=d.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e}
-var dlg=mk('dialog','shot');
-if(dlg.showModal){var hd=mk('div','shot-h'),ti=mk('span','t'),fu=mk('button','tbtn'),cl=mk('button','tbtn','閉じる'),bd=mk('div','shot-b'),im=mk('img');
-fu.type=cl.type='button';hd.appendChild(ti);hd.appendChild(fu);hd.appendChild(cl);bd.appendChild(im);dlg.appendChild(hd);dlg.appendChild(bd);d.body.appendChild(dlg);
-function full(on){bd.className='shot-b'+(on?' full':'');fu.textContent=on?'画面に合わせる':'原寸で表示'}
-fu.addEventListener('click',function(){full(bd.className==='shot-b')});cl.addEventListener('click',function(){dlg.close()});
-dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
-dlg.addEventListener('close',function(){root.style.overflow=''});
-d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#shot-"]');if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;
+${MODAL_JS}
+var show=modal();
+if(show)d.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#shot-"]');if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey)return;
 var f=d.getElementById(a.getAttribute('href').slice(1)),src=f&&f.querySelector('img');if(!src)return;e.preventDefault();
-im.src=src.src;im.alt=src.alt;var cp=f.querySelector('figcaption').cloneNode(true),bk=cp.querySelector('.back');if(bk)bk.remove();ti.textContent=cp.textContent.trim();dlg.setAttribute('aria-label',src.alt);
-full(false);root.style.overflow='hidden';dlg.showModal()})}
+var cp=f.querySelector('figcaption').cloneNode(true),bk=cp.querySelector('.back');if(bk)bk.remove();show(src,cp.textContent.trim())});
 apply()})();
 `
 
-/** 修正前後の画面比較（並列・スライダー・切り替え・差分・変更箇所の枠・拡大縮小・全画面）。 */
+/** 修正前後の画面比較（並列・スライダー・切り替え・差分・変更箇所の枠・拡大縮小・画像のモーダル表示・全画面）。 */
 export const VISUAL_JS = String.raw`
 (function(){
 var d=document,root=d.documentElement;root.className+=' js';
 var th=d.getElementById('theme');if(th){th.hidden=false;th.addEventListener('click',function(){var dark=root.getAttribute('data-theme')==='dark'||(!root.getAttribute('data-theme')&&matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);root.setAttribute('data-theme',dark?'light':'dark')})}
+${MODAL_JS}
+var show=modal();
 function el(t,a,x){var e=d.createElement(t);for(var k in a||{})e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e}
 [].forEach.call(d.querySelectorAll('.vcase'),function(c){
 var st=c.querySelector('.stage');if(!st)return;
@@ -148,7 +159,7 @@ var cmp=st.getAttribute('data-comparable')==='1',hasDiff=!!st.querySelector('.f-
 var bar=c.querySelector('.bar');if(!bar)return;
 var modes=[];if(cmp){modes.push(['side','並列'],['slider','スライダー'],['toggle','切り替え']);if(hasDiff)modes.push(['diff','差分'])}
 var btns={};
-function set(m){if(z>1)zoom(1);st.setAttribute('data-mode',m);for(var k in btns)btns[k].setAttribute('aria-pressed',String(k===m));
+function set(m){if(z>1)zoom(1);if(show)[].forEach.call(st.querySelectorAll('.im'),function(x){x.tabIndex=m==='slider'?-1:0});st.setAttribute('data-mode',m);for(var k in btns)btns[k].setAttribute('aria-pressed',String(k===m));
 
 if(m==='toggle'){var on=st.querySelector('figure.on')||st.querySelector('.f-before');[].forEach.call(st.querySelectorAll('figure'),function(f){f.className=f.className.replace(/\bon\b/g,'').trim()});on.className+=' on'}}
 function flip(){var f=st.querySelectorAll('.f-before,.f-after'),a=/\bon\b/.test(f[0].className);[].forEach.call(f,function(x){x.className=x.className.replace(/\bon\b/g,'').trim()});(a?f[1]:f[0]).className+=' on'}
@@ -163,6 +174,10 @@ vp0.addEventListener('pointermove',function(e){if(drag)mv(e)});
 function up(){drag=false}vp0.addEventListener('pointerup',up);vp0.addEventListener('pointercancel',up)}
 if(st.querySelector('.hl')){var hb=el('button',{type:'button','aria-pressed':'true'},'変更箇所の枠');hb.addEventListener('click',function(){var on=st.getAttribute('data-hl')!=='0';st.setAttribute('data-hl',on?'0':'1');hb.setAttribute('aria-pressed',String(!on))});bar.appendChild(hb)}
 if(cmp)bar.appendChild(el('span',{'class':'sep'}));
+if(show)[].forEach.call(st.querySelectorAll('.im'),function(x){var g=x.querySelector('img'),h=c.querySelector('h3').cloneNode(true),b=h.querySelector('.st');if(b)b.remove();
+var t=x.parentNode.querySelector('.lbl').textContent+' '+h.textContent.trim();x.setAttribute('role','button');x.setAttribute('aria-label',t+'を拡大');
+function open(){if(st.getAttribute('data-mode')!=='slider')show(g,t)}
+x.addEventListener('click',open);x.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});
 function zoom(n){var vp=st.querySelector('.vp'),was=z;z=Math.max(1,Math.min(4,n));if(was===1&&z>1){vp.style.height=vp.getBoundingClientRect().height+'px'}else if(z===1){vp.style.height=''}st.style.setProperty('--z',String(z));zl.textContent=Math.round(z*100)+'%'}
 var zo=el('button',{type:'button','aria-label':'縮小'},'−'),zl=el('span',{},'100%'),zi=el('button',{type:'button','aria-label':'拡大'},'＋');
 zo.addEventListener('click',function(){zoom(z-0.5)});zi.addEventListener('click',function(){zoom(z+0.5)});bar.appendChild(zo);bar.appendChild(zl);bar.appendChild(zi);

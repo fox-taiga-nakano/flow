@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generatedAt": "2026-12-21T13:42:15",
+    "generatedAt": "2026-12-21T14:06:09",
     "issue": {
         "number": 2,
         "title": "【サンプル】商品の編集画面に在庫設定の枠を追加する"
@@ -215,12 +215,12 @@
         {
             "name": "verification-report",
             "file": "reports/verification-report.html",
-            "bytes": 60486
+            "bytes": 60745
         },
         {
             "name": "visual-diff",
             "file": "reports/visual-diff.html",
-            "bytes": 80269
+            "bytes": 82098
         },
         {
             "name": "operation-evidence",
@@ -229,7 +229,7 @@
         }
     ],
     "security": {
-        "checkedAt": "2026-12-21T13:42:15",
+        "checkedAt": "2026-12-21T14:06:09",
         "hits": []
     },
     "buildNotes": []

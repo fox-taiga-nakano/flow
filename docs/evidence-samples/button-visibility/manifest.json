@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generatedAt": "2026-12-21T13:42:16",
+    "generatedAt": "2026-12-21T14:06:09",
     "issue": {
         "number": 3,
         "title": "【サンプル】店舗受取ボタンの表示を商品の設定で切り替える"
@@ -237,12 +237,12 @@
         {
             "name": "verification-report",
             "file": "reports/verification-report.html",
-            "bytes": 56804
+            "bytes": 57063
         },
         {
             "name": "visual-diff",
             "file": "reports/visual-diff.html",
-            "bytes": 64521
+            "bytes": 66411
         },
         {
             "name": "operation-evidence",
@@ -251,7 +251,7 @@
         }
     ],
     "security": {
-        "checkedAt": "2026-12-21T13:42:16",
+        "checkedAt": "2026-12-21T14:06:09",
         "hits": []
     },
     "buildNotes": []
