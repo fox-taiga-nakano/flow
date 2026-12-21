@@ -1,0 +1,327 @@
+{
+    "schema": 1,
+    "generatedAt": "2026-12-21T12:11:34",
+    "issue": {
+        "number": 4,
+        "title": "【サンプル】検証に失敗した例（失敗・実施不可・判定不能を含む）"
+    },
+    "pr": {
+        "number": 1,
+        "url": null,
+        "branch": null,
+        "base": null,
+        "headSha": null
+    },
+    "repository": "example-org/example-app",
+    "before": {
+        "sha": "1111111111111111111111111111111111111111",
+        "runAt": "2026-12-16T10:00:00",
+        "exitCode": 0,
+        "branch": "fix/sample"
+    },
+    "after": {
+        "sha": "2222222222222222222222222222222222222222",
+        "runAt": "2026-12-17T15:30:00",
+        "exitCode": 1,
+        "branch": "fix/sample"
+    },
+    "environment": {
+        "viewport": "1280x720",
+        "deviceScaleFactor": 1,
+        "browser": "chromium",
+        "locale": "ja-JP",
+        "timezone": "Asia/Tokyo",
+        "scriptSha256": {
+            "before": "sample-script-0001",
+            "after": "sample-script-0001"
+        },
+        "site": "ダミー"
+    },
+    "cases": [
+        {
+            "id": "C01",
+            "title": "クーポンを使った注文がある（前提）",
+            "label": "クーポンを使った注文がある（前提）",
+            "category": "general",
+            "role": "prereq",
+            "preconditions": [],
+            "steps": [],
+            "expected": "SQL = 1",
+            "expectedBasis": "",
+            "screen": "",
+            "change": "",
+            "lookAt": "",
+            "expectedChange": null,
+            "dependsOn": null,
+            "masks": [],
+            "before": {
+                "actual": "SQL = 1",
+                "actualKnown": true,
+                "shot": "",
+                "step": "",
+                "status": "passed",
+                "reason": ""
+            },
+            "after": {
+                "actual": "SQL = 0",
+                "actualKnown": true,
+                "shot": "",
+                "step": "",
+                "status": "failed",
+                "reason": ""
+            },
+            "reproduction": "not-reproduced",
+            "verdict": {
+                "status": "failed",
+                "reason": ""
+            }
+        },
+        {
+            "id": "C02",
+            "title": "割引額が期待どおりに計算される",
+            "label": "割引額が 500 と計算される",
+            "category": "aggregate",
+            "role": "check",
+            "preconditions": [],
+            "steps": [],
+            "expected": "500",
+            "expectedBasis": "",
+            "screen": "注文の詳細",
+            "change": "",
+            "lookAt": "割引額の列",
+            "expectedChange": true,
+            "dependsOn": null,
+            "masks": [],
+            "before": {
+                "actual": "300",
+                "actualKnown": true,
+                "shot": "01-totals",
+                "step": "",
+                "status": "failed",
+                "reason": ""
+            },
+            "after": {
+                "actual": "300",
+                "actualKnown": true,
+                "shot": "01-totals",
+                "step": "",
+                "status": "failed",
+                "reason": ""
+            },
+            "reproduction": "reproduced",
+            "verdict": {
+                "status": "blocked",
+                "reason": "前提 C01「クーポンを使った注文がある（前提）」が成立していないため実施できません（元の結果: 失敗）"
+            }
+        },
+        {
+            "id": "C03",
+            "title": "獲得ポイントが期待どおりに計算される",
+            "label": "獲得ポイントが 45 と計算される",
+            "category": "aggregate",
+            "role": "check",
+            "preconditions": [],
+            "steps": [],
+            "expected": "45",
+            "expectedBasis": "",
+            "screen": "",
+            "change": "",
+            "lookAt": "獲得ポイントの列",
+            "expectedChange": true,
+            "dependsOn": [],
+            "masks": [],
+            "before": {
+                "actual": "40",
+                "actualKnown": true,
+                "shot": "01-totals",
+                "step": "",
+                "status": "failed",
+                "reason": ""
+            },
+            "after": {
+                "actual": "45",
+                "actualKnown": true,
+                "shot": "01-totals",
+                "step": "",
+                "status": "passed",
+                "reason": ""
+            },
+            "reproduction": "reproduced",
+            "verdict": {
+                "status": "passed",
+                "reason": ""
+            }
+        },
+        {
+            "id": "C04",
+            "title": "変更履歴に変更内容が出る",
+            "label": "変更履歴に変更内容が出る",
+            "category": "history",
+            "role": "check",
+            "preconditions": [],
+            "steps": ["⑥ 変更履歴を開く"],
+            "expected": "ポイント: 45",
+            "expectedBasis": "",
+            "screen": "",
+            "change": "",
+            "lookAt": "",
+            "expectedChange": null,
+            "dependsOn": [],
+            "masks": [],
+            "before": {
+                "actual": "未取得",
+                "actualKnown": false,
+                "shot": "",
+                "step": "⑥ 変更履歴を開く",
+                "status": "failed",
+                "reason": ""
+            },
+            "after": {
+                "actual": "未取得",
+                "actualKnown": false,
+                "shot": "",
+                "step": "",
+                "status": "inconclusive",
+                "reason": "変更履歴の画面が読み込み中のまま取得できなかった"
+            },
+            "reproduction": "reproduced",
+            "verdict": {
+                "status": "inconclusive",
+                "reason": "変更履歴の画面が読み込み中のまま取得できなかった"
+            }
+        }
+    ],
+    "visuals": [
+        {
+            "case": "C02",
+            "before": "before/01-totals.png",
+            "after": "after/01-totals.png",
+            "diff": {
+                "file": "diff/C02.png",
+                "changedPixels": 160,
+                "comparedPixels": 921600,
+                "maskedPixels": 0,
+                "ratio": 0.00017361111111111112,
+                "bbox": {
+                    "x": 904,
+                    "y": 148,
+                    "w": 20,
+                    "h": 20
+                }
+            },
+            "note": "",
+            "sizes": {
+                "before": {
+                    "width": 1280,
+                    "height": 720
+                },
+                "after": {
+                    "width": 1280,
+                    "height": 720
+                }
+            }
+        },
+        {
+            "case": "C03",
+            "before": "before/01-totals.png",
+            "after": "after/01-totals.png",
+            "diff": {
+                "file": "diff/C03.png",
+                "changedPixels": 160,
+                "comparedPixels": 921600,
+                "maskedPixels": 0,
+                "ratio": 0.00017361111111111112,
+                "bbox": {
+                    "x": 904,
+                    "y": 148,
+                    "w": 20,
+                    "h": 20
+                }
+            },
+            "note": "",
+            "sizes": {
+                "before": {
+                    "width": 1280,
+                    "height": 720
+                },
+                "after": {
+                    "width": 1280,
+                    "height": 720
+                }
+            }
+        }
+    ],
+    "screens": [],
+    "summary": {
+        "passed": 1,
+        "failed": 1,
+        "skipped": 0,
+        "blocked": 1,
+        "inconclusive": 1,
+        "total": 4,
+        "reproduced": 3,
+        "checkedCases": 3
+    },
+    "tests": [
+        {
+            "name": "単体テスト",
+            "kind": "unit",
+            "command": "pnpm test discount",
+            "status": "failed",
+            "summary": "1件失敗、27件成功"
+        },
+        {
+            "name": "型チェック",
+            "kind": "typecheck",
+            "command": "pnpm typecheck",
+            "status": "passed",
+            "summary": "成功"
+        }
+    ],
+    "unverified": [
+        {
+            "item": "C02 割引額が期待どおりに計算される",
+            "reason": "前提 C01「クーポンを使った注文がある（前提）」が成立していないため実施できません（元の結果: 失敗）",
+            "status": "blocked"
+        },
+        {
+            "item": "C04 変更履歴に変更内容が出る",
+            "reason": "変更履歴の画面が読み込み中のまま取得できなかった",
+            "status": "inconclusive"
+        }
+    ],
+    "videos": [],
+    "consistency": [
+        {
+            "level": "warn",
+            "code": "after-exit",
+            "message": "修正後の repro.sh が終了コード 1 で終わっています（途中で止まった可能性）"
+        }
+    ],
+    "recommendedStage": "検証NG",
+    "testData": ["購入者：サンプル 太郎（ダミー）"],
+    "notes": "",
+    "sample": true,
+    "reports": [
+        {
+            "name": "verification-report",
+            "file": "reports/verification-report.html",
+            "bytes": 48947
+        },
+        {
+            "name": "visual-diff",
+            "file": "reports/visual-diff.html",
+            "bytes": 63280
+        },
+        {
+            "name": "operation-evidence",
+            "file": "reports/operation-evidence.md",
+            "bytes": 2450
+        }
+    ],
+    "security": {
+        "checkedAt": "2026-12-21T12:11:34",
+        "hits": []
+    },
+    "buildNotes": []
+}

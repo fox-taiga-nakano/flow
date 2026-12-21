@@ -17,12 +17,24 @@ flow から届いた step の指示（`.flow/WORKFLOW.md` の `## prompt: finish
 - **本文の型**：PR テンプレートがあれば、加える節の位置と見出しをそれに合わせる
 - **画像の扱い**：PR に画像を載せる方法（GitHub への添付、成果物の置き場所へのリンクなど）
 
+## 掲載方式（`evidence.mode`）
+
+`.flow/WORKFLOW.md` の `evidence.mode` で、エビデンスの載せ方が変わる（`flow evidence status <Issue番号>` で確かめる）。
+
+| mode        | A（下書き）                                                                      | B（承認の後）                                                                             |
+| ----------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `legacy`    | 下の手順のとおり（従来）                                                         | 下の手順のとおり（従来）                                                                  |
+| `both`      | 従来の節を作り、さらに `flow evidence pr-body` で管理範囲を足す                  | 画像・動画を載せ、`flow evidence publish` で Artifacts に載せ、管理範囲のリンクを更新する |
+| `artifacts` | 従来の「検証の結果」の節は作らず、管理範囲（集計・確認内容・未確認・リンク）だけ | `flow evidence publish` → `pr-body` → 本文を更新。載せられなければ従来の節に戻して載せる  |
+
+管理範囲は `<!-- flow-evidence:start -->` から `<!-- flow-evidence:end -->` まで。この範囲だけを作り直すので、再実行しても重複しない。元の説明・`Fixes #…`・Copilot の末尾・手で足した内容は残る。手で管理範囲の中を編集しない。
+
 ## 成果物（Issue ディレクトリの中）
 
-| ファイル          | 内容                                                         |
-| ----------------- | ------------------------------------------------------------ |
-| `pr-body.orig.md` | PR の元の本文。最初の 1 回だけ保存し、上書きしない           |
-| `pr-body.md`      | 新しい本文の下書き。元の本文に「検証の結果」の節を加えたもの |
+| ファイル          | 内容                                                                                |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `pr-body.orig.md` | PR の元の本文。最初の 1 回だけ保存し、上書きしない                                  |
+| `pr-body.md`      | 新しい本文の下書き。元の本文に「検証の結果」の節（mode により管理範囲）を加えたもの |
 
 ## A. 下書きを作る
 
@@ -34,15 +46,21 @@ flow から届いた step の指示（`.flow/WORKFLOW.md` の `## prompt: finish
    - 要所の画像の比較（`<details>` で畳む）。画像のパスは Issue ディレクトリからの相対パス（`./evidence/before/...`）で書いておき、B で実際に載せる
    - 実行したテスト
 4. **書かないもの**：Issue に書いたことの繰り返し、秘密の値、社内の担当者名など公開してはいけない情報。
-5. ここで止める。`gh pr edit` は実行しない。
+5. `evidence.mode` が `both` / `artifacts` のとき：`flow evidence pr-body <Issue番号> --body-file pr-body.md` で管理範囲を足す（この時点のリンクは「未掲載」）。`artifacts` のときは、手順 3 の従来の節は作らない（掲載できなかったときの B のために、下書きは別名で残す）。
+6. ここで止める。`gh pr edit` と、PR Artifacts への掲載は実行しない。
 
 ## B. 承認の後に更新する
 
 flow から B の実行を頼まれたときだけ行う。
 
-1. `pr-body.md` の画像を、プロジェクトの方法で PR に載せ、本文のパスを載せた先の URL に置き換える。
-2. `gh pr edit <PR番号> --body-file pr-body.md` で更新する。
-3. `gh pr view <PR番号> --json body` で、本文が下書きと一致し、画像がすべて表示できることを確かめる。
+1. `evidence.mode` が `both` / `artifacts` のとき：`flow evidence check <Issue番号>` の後、`flow evidence publish <Issue番号>` で PR Artifacts に載せる。`publish-result.json` の `status` を確かめる。
+   - `published`：続ける
+   - `head_moved`：検証後に PR へ push がある。**載せない**。ユーザーに伝え、`result: blocked` で再検証（flow-verify）を頼む
+   - それ以外（`failed`・`partial`・`extension_missing`・`auth_error`・`preview_unavailable` など）：原因を `needs` に書く。`evidence.fallback`（既定 `legacy`）に従い、従来の形で本文に載せて続けてよい。一時的な失敗なら `publish` だけをもう一度実行する
+2. `pr-body.md` の画像を、プロジェクトの方法で PR に載せ、本文のパスを載せた先の URL に置き換える（`artifacts` で掲載できたときは、従来の画像・動画の節が無いので不要）。
+3. `flow evidence pr-body <Issue番号> --body-file pr-body.md` を実行し、管理範囲のリンクを更新する（掲載できなかったときは、その旨が管理範囲に書かれる）。
+4. `gh pr edit <PR番号> --body-file pr-body.md` で更新する。
+5. `gh pr view <PR番号> --json body` で、本文が下書きと一致し、画像・リンクがすべて表示できることを確かめる。`flow evidence pr-body` をもう一度実行しても本文が変わらない（`変更なし`）ことで、重複していないことも確かめる。
 
 ## flow に任せること（この step ではしない）
 

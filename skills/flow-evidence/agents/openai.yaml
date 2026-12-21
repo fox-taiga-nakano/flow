@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Flow Evidence'
+  short_description: '検証結果からレポートを作り、PR Artifactsへ掲載する'
+  default_prompt: '$flow-evidence を使って、Issue #<番号> の検証結果からレポートを作ってください。'

@@ -65,6 +65,15 @@ base:
   # PR のマージ先にする base ブランチの名前を 1 行目に出力するコマンドに置き換えてください。
   # 例: "git -C {main} symbolic-ref --short refs/remotes/origin/HEAD | sed 's#^origin/##'"
   resolve: "printf '%s\\n' '未設定: base.resolve' >&2; exit 1"
+# flow evidence status <Issue番号> で設定と掲載状況を確認できる
+# 検証結果の掲載方式（省略すると legacy）。docs/guide.md の「エビデンスの掲載（PR Artifacts）」を参照
+#   legacy    ：従来どおり（PR 本文に画像・動画を載せる）
+#   both      ：従来 ＋ GitHub PR Artifacts（HTML・Markdown のレポート）と PR 本文の概要・リンク
+#   artifacts ：PR Artifacts を中心にする。載せられないときは fallback に戻す
+# evidence:
+#   mode: legacy
+#   fallback: legacy
+#   secret_files: []          # 値をレポートの機密検査に使うファイル（ログイン情報など）
 vars:
   main: /REPLACE_WITH_ABSOLUTE_PROJECT_PATH
   owner: REPLACE_WITH_GITHUB_OWNER

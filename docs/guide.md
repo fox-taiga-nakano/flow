@@ -139,6 +139,7 @@ worktree を使う step は、worktree の `agent` タブで `flow-<step>-<番�
 | 作るもの     | `evidence/after/`（`mise pw:repro <番号> after` の結果）、repro.md の実施記録               |
 | 結果         | 段階が「検証済」または「検証NG」                                                            |
 
+- `evidence.mode` が `both` / `artifacts` のとき、agent は `flow evidence` で `manifest.json` とレポート（`evidence/reports/`）を作り、`publish --dry-run` で掲載の予行まで行う（実際の掲載は finish の承認の後）。掲載の失敗は検証の判定を変えない。詳しくは [エビデンスの掲載](evidence.md)
 - DB リセットが要るときは、agent が理由と snapshot / seed の指定を result.json の `db_reset` に書いて止まる。flow 本体が、agent が停止していることと worktree の所有を確認し、DB の exclusive ロックを取って dev を停止・リセットする。ほかの検証が DB を使っている間は次の tick まで待つ。リセット不要の検証では実行しない
 - 成功したら shared ロックへ戻し、同じ agent・同じ試行で再開する。失敗・中断で実行結果が不明なときは `operation_recovery` に止まり、検証を再開しない。勝手な再実行や seed への切り替えもしない
 - `gates.db_reset: auto` なら追加のユーザー承認は不要。manual に変更すると `flow approve <番号> db_reset` が必要。Claude の安全設定は変更しない
@@ -157,6 +158,7 @@ worktree を使う step は、worktree の `agent` タブで `flow-<step>-<番�
 | 作るもの     | `pr-body.md`（PR 本文の下書き。「動作確認結果」とエビデンスの画像）                                                              |
 | 承認         | `pr_body`：`pr-body.md` と載せる画像を確かめて `flow approve <番号> pr_body` → エージェントが `gh pr edit --attach` で PR を更新 |
 
+- `evidence.mode` が `both` / `artifacts` のとき、承認の後に PR Artifacts への掲載（`flow evidence publish`）と、PR 本文の管理範囲（概要とリンク）の更新も行う。仕組み・失敗時の対応は [エビデンスの掲載](evidence.md)
 - すでに PR 本文を更新した Issue を飛ばすには、`gates.finish_start: manual` に設定し、`finish_start` で `flow approve <番号> finish_start --choice skip` にする（agent を起動せず finish を完了にする。PR・Issue は変えない）
 
 ## ⑥ cleanup：後片付け

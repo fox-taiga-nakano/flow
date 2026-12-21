@@ -24,6 +24,15 @@ function entry(use, effects, example, output, related, args = {}, options = {}) 
 export const helpOption =
     '真偽値フラグ。指定したコマンドの構文と利用できる項目を表示し、操作を実行せず終了します。省略時は指定されたコマンドを処理します。'
 
+const number = { number: '検証対象の正の Issue 番号。例は 123。' }
+const location = { '--dir': 'Issue ディレクトリのパス。省略時は FLOW_ISSUE_DIR、次に flow issue dir の順で探します。' }
+const prOptions = {
+    ...location,
+    '--pr': '対象の PR 番号。例は 456。',
+    '--repo': 'リポジトリを owner/repo の形で指定します。',
+    '--offline': 'GitHub への問い合わせを省略します。publish では --dry-run と併用します。',
+}
+
 export const cliNotes = {
     flow: entry(
         '監視対象のプロジェクトを選び、操作を呼び出します。コマンド省略時は status が選ばれます。',
@@ -256,6 +265,91 @@ export const cliNotes = {
         'lock/list',
         { resource: '取得時と同じ資源名文字列。例は `db:exclusive`。' },
         { '--issue': '取得時と同じ所有 Issue。' + issue + ' 例は `--issue 123`。' }
+    ),
+    evidence: entry(
+        '検証の記録から PR 掲載までの操作を選びます。',
+        '対象は共通の --project で指定します。worktree に設定がなければメインのチェックアウトを探します。',
+        'flow evidence --help',
+        'コマンド一覧:',
+        'evidence/build'
+    ),
+    'evidence/help': helpCommand('flow evidence', 'build'),
+    'evidence/init-cases': entry(
+        '確認項目を整理します。',
+        '修正前後の checks.tsv を読み、未登録の ID だけを cases.json に追加します。',
+        'flow evidence init-cases 123',
+        'cases /projects/issues/6-再現済_123/evidence/cases.json（2 件追加）',
+        'evidence/build',
+        number,
+        location
+    ),
+    'evidence/record-test': entry(
+        'テストや型チェックの結果を残します。',
+        '同じ名前とコマンドの記録を tests.json で更新します。コマンド自体は実行しません。',
+        'flow evidence record-test 123 --name 型チェック --kind typecheck --command "pnpm typecheck" --exit 0',
+        'test 型チェック: 成功（成功）',
+        'evidence/build',
+        number,
+        {
+            ...location,
+            '--name': '結果に表示する名前。必須です。',
+            '--command': '実行済みのコマンド。空白を含む場合は引用符で囲みます。必須です。',
+            '--kind': 'unit、typecheck、other のいずれか。省略時は other。',
+            '--log': 'Vitest の集計を読み取るログファイル。',
+            '--exit': '実行したコマンドの終了コード。0 は成功、非ゼロは失敗です。',
+        }
+    ),
+    'evidence/build': entry(
+        '検証結果を集計します。',
+        'manifest.json とレポートを再生成します。機密情報の疑いがある場合は終了コード 3、同じ Issue を別のプロセスが処理中の場合は 75 を返します。',
+        'flow evidence build 123 --pr 456',
+        'stage=検証済',
+        'evidence/check',
+        number,
+        { ...prOptions, '--head': 'PR 先頭の SHA を明示します。取得した値より優先します。' }
+    ),
+    'evidence/check': entry(
+        '掲載前に整合性と機密情報を確認します。',
+        '生成済みのレポートと添付情報を読みます。問題があれば終了コード 1 を返します。',
+        'flow evidence check 123',
+        'check OK',
+        'evidence/publish',
+        number,
+        location
+    ),
+    'evidence/publish': entry(
+        'GitHub PR Artifacts への掲載を予行または実行します。',
+        '設定と PR の先頭を確認し、掲載結果を publish-result.json に記録します。掲載できない場合は終了コード 2、同じ Issue を別のプロセスが処理中の場合は 75 を返します。',
+        'flow evidence publish 123 --dry-run',
+        'publish dry-run: 掲載しません（事前確認はすべて通りました）',
+        'evidence/pr-body',
+        number,
+        {
+            ...prOptions,
+            '--dry-run': '掲載せず publish-plan.json に計画を保存します。省略すると設定に従って掲載します。',
+        }
+    ),
+    'evidence/pr-body': entry(
+        'PR 本文の概要とリンクを更新します。',
+        'ローカルの本文ファイルの管理範囲だけを更新します。GitHub 上の本文は変更しません。',
+        'flow evidence pr-body 123 --body-file pr-body.md',
+        'pr-body 更新',
+        'evidence/status',
+        number,
+        {
+            ...location,
+            '--body-file': '元の PR 本文ファイル。必須です。',
+            '--out': '書き出すファイルのパス。省略すると元のファイルを上書きします。',
+        }
+    ),
+    'evidence/status': entry(
+        '設定、検証の判定、掲載状況を確認します。',
+        '保存済みの結果を表示します。掲載の予行と実際の結果は別々に表示します。',
+        'flow evidence status 123',
+        'mode=both fallback=legacy',
+        'evidence/init-cases',
+        number,
+        location
     ),
     issue: entry(
         'Issue ディレクトリ・段階や本文を扱う補助操作を選びます。',

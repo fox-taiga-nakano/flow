@@ -87,6 +87,10 @@ DB リセットを使う step には `database.stop`、`database.reset.snapshot`
 
 コマンド中の `{issue}`、`{stage}`、`{path}`、`{workspace}`、`{branch}`、`{base}` などは、対応する実行時の値に置き換えられます。コマンドと使用する外部ツールの設定は、利用先プロジェクトで用意してください。
 
+## エビデンスの掲載（任意）
+
+PR Artifacts への掲載は任意の追加機能です。使うときは `WORKFLOW.md` に `evidence:` を足し（`mode` は `legacy`・`both`・`artifacts`。省略すると `legacy`）、`gh extension install github/gh-pr-artifact` を入れます。プロジェクト固有の設定は `evidence:`（`secret_files` など）と、再現スクリプトの仕組み（`checks.tsv` の列、`run.json`）に分け、`flow evidence` の実装には書きません。再現スクリプトの実行の仕組みが `evidence/<before|after>/run.json` と 8 列の `checks.tsv` を書く必要があります（3 列の `checks.tsv` のままでも読めます）。詳しくは [エビデンスの掲載](evidence.md) を参照してください。
+
 ## example-app の使用例
 
 調査した環境では、flow の旧版を対象プロジェクトの `.flow/` に置き、`.mise/conf.d/flow.toml` が `.flow/bin/flow` を起動しています。`.flow/WORKFLOW.md` の設定を現在の flow の `validate` に通し、構文上有効であることを確認しました。実際の tick、エージェント起動、GitHub 更新、DB 操作は実行していません。

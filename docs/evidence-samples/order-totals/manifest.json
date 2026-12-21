@@ -1,0 +1,409 @@
+{
+    "schema": 1,
+    "generatedAt": "2026-12-21T12:11:32",
+    "issue": {
+        "number": 1,
+        "title": "【サンプル】小計が 5000 円以上の注文を送料無料にする"
+    },
+    "pr": {
+        "number": 1,
+        "url": null,
+        "branch": null,
+        "base": null,
+        "headSha": null
+    },
+    "repository": "example-org/example-app",
+    "before": {
+        "sha": "1111111111111111111111111111111111111111",
+        "runAt": "2026-12-16T10:00:00",
+        "exitCode": 0,
+        "branch": "fix/sample"
+    },
+    "after": {
+        "sha": "2222222222222222222222222222222222222222",
+        "runAt": "2026-12-17T15:30:00",
+        "exitCode": 0,
+        "branch": "fix/sample"
+    },
+    "environment": {
+        "viewport": "1280x720",
+        "deviceScaleFactor": 1,
+        "browser": "chromium",
+        "locale": "ja-JP",
+        "timezone": "Asia/Tokyo",
+        "scriptSha256": {
+            "before": "sample-script-0001",
+            "after": "sample-script-0001"
+        },
+        "site": "ダミー"
+    },
+    "cases": [
+        {
+            "id": "C01",
+            "title": "集計する注文がある（前提）",
+            "label": "集計する注文がある（前提）",
+            "category": "general",
+            "role": "prereq",
+            "preconditions": [],
+            "steps": [],
+            "expected": "SQL = 3",
+            "expectedBasis": "",
+            "screen": "",
+            "change": "",
+            "lookAt": "",
+            "expectedChange": null,
+            "dependsOn": null,
+            "masks": [],
+            "before": {
+                "actual": "SQL = 3",
+                "actualKnown": true,
+                "shot": "",
+                "step": "",
+                "status": "passed",
+                "reason": ""
+            },
+            "after": {
+                "actual": "SQL = 3",
+                "actualKnown": true,
+                "shot": "",
+                "step": "",
+                "status": "passed",
+                "reason": ""
+            },
+            "reproduction": "not-reproduced",
+            "verdict": {
+                "status": "passed",
+                "reason": ""
+            }
+        },
+        {
+            "id": "C02",
+            "title": "条件を超える注文が送料無料になる",
+            "label": "小計 6200 円の注文が送料無料になる",
+            "category": "aggregate",
+            "role": "check",
+            "preconditions": [],
+            "steps": ["管理画面にログイン", "注文一覧を開く", "対象月を選ぶ"],
+            "expected": "0 / 6200",
+            "expectedBasis": "Issue 本文の受け入れ条件 1（ダミー）",
+            "screen": "注文一覧（月次）",
+            "change": "1 行目の送料が 500 → 0、合計が 6700 → 6200",
+            "lookAt": "1 行目の送料・合計の列",
+            "expectedChange": true,
+            "dependsOn": null,
+            "masks": [],
+            "before": {
+                "actual": "500 / 6700",
+                "actualKnown": true,
+                "shot": "01-totals",
+                "step": "④ 注文一覧を開く",
+                "status": "failed",
+                "reason": ""
+            },
+            "after": {
+                "actual": "0 / 6200",
+                "actualKnown": true,
+                "shot": "01-totals",
+                "step": "④ 注文一覧を開く",
+                "status": "passed",
+                "reason": ""
+            },
+            "reproduction": "reproduced",
+            "verdict": {
+                "status": "passed",
+                "reason": ""
+            }
+        },
+        {
+            "id": "C03",
+            "title": "条件ちょうどの注文も送料無料になる",
+            "label": "小計 5000 円ちょうどの注文が送料無料になる",
+            "category": "aggregate",
+            "role": "check",
+            "preconditions": [],
+            "steps": ["同じ画面の 2 行目を見る"],
+            "expected": "0 / 5000",
+            "expectedBasis": "",
+            "screen": "",
+            "change": "2 行目の送料が 500 → 0、合計が 5500 → 5000",
+            "lookAt": "2 行目の送料・合計",
+            "expectedChange": true,
+            "dependsOn": null,
+            "masks": [],
+            "before": {
+                "actual": "500 / 5500",
+                "actualKnown": true,
+                "shot": "01-totals",
+                "step": "",
+                "status": "failed",
+                "reason": ""
+            },
+            "after": {
+                "actual": "0 / 5000",
+                "actualKnown": true,
+                "shot": "01-totals",
+                "step": "",
+                "status": "passed",
+                "reason": ""
+            },
+            "reproduction": "reproduced",
+            "verdict": {
+                "status": "passed",
+                "reason": ""
+            }
+        },
+        {
+            "id": "C04",
+            "title": "条件に満たない注文は変わらない",
+            "label": "小計 3800 円の注文には送料がかかる",
+            "category": "aggregate",
+            "role": "check",
+            "preconditions": [],
+            "steps": [],
+            "expected": "500 / 4300",
+            "expectedBasis": "",
+            "screen": "",
+            "change": "3 行目は変わらない",
+            "lookAt": "3 行目の送料・合計",
+            "expectedChange": false,
+            "dependsOn": null,
+            "masks": [],
+            "before": {
+                "actual": "500 / 4300",
+                "actualKnown": true,
+                "shot": "01-totals",
+                "step": "",
+                "status": "passed",
+                "reason": ""
+            },
+            "after": {
+                "actual": "500 / 4300",
+                "actualKnown": true,
+                "shot": "01-totals",
+                "step": "",
+                "status": "passed",
+                "reason": ""
+            },
+            "reproduction": "not-reproduced",
+            "verdict": {
+                "status": "passed",
+                "reason": ""
+            }
+        },
+        {
+            "id": "C05",
+            "title": "CSV 出力の列が変わらない",
+            "label": "CSV 出力の列が変わらない",
+            "category": "csv",
+            "role": "check",
+            "preconditions": [],
+            "steps": [],
+            "expected": "列数 12",
+            "expectedBasis": "",
+            "screen": "CSV 出力の確認画面",
+            "change": "",
+            "lookAt": "列の並び",
+            "expectedChange": false,
+            "dependsOn": null,
+            "masks": [],
+            "before": {
+                "actual": "列数 12",
+                "actualKnown": true,
+                "shot": "02-csv",
+                "step": "",
+                "status": "passed",
+                "reason": ""
+            },
+            "after": {
+                "actual": "列数 12",
+                "actualKnown": true,
+                "shot": "02-csv",
+                "step": "",
+                "status": "passed",
+                "reason": ""
+            },
+            "reproduction": "not-reproduced",
+            "verdict": {
+                "status": "passed",
+                "reason": ""
+            }
+        }
+    ],
+    "visuals": [
+        {
+            "case": "C02",
+            "before": "before/01-totals.png",
+            "after": "after/01-totals.png",
+            "diff": {
+                "file": "diff/C02.png",
+                "changedPixels": 1904,
+                "comparedPixels": 921600,
+                "maskedPixels": 0,
+                "ratio": 0.002065972222222222,
+                "bbox": {
+                    "x": 640,
+                    "y": 148,
+                    "w": 284,
+                    "h": 84
+                }
+            },
+            "note": "",
+            "sizes": {
+                "before": {
+                    "width": 1280,
+                    "height": 720
+                },
+                "after": {
+                    "width": 1280,
+                    "height": 720
+                }
+            }
+        },
+        {
+            "case": "C03",
+            "before": "before/01-totals.png",
+            "after": "after/01-totals.png",
+            "diff": {
+                "file": "diff/C03.png",
+                "changedPixels": 1904,
+                "comparedPixels": 921600,
+                "maskedPixels": 0,
+                "ratio": 0.002065972222222222,
+                "bbox": {
+                    "x": 640,
+                    "y": 148,
+                    "w": 284,
+                    "h": 84
+                }
+            },
+            "note": "",
+            "sizes": {
+                "before": {
+                    "width": 1280,
+                    "height": 720
+                },
+                "after": {
+                    "width": 1280,
+                    "height": 720
+                }
+            }
+        },
+        {
+            "case": "C04",
+            "before": "before/01-totals.png",
+            "after": "after/01-totals.png",
+            "diff": {
+                "file": "diff/C04.png",
+                "changedPixels": 1904,
+                "comparedPixels": 921600,
+                "maskedPixels": 0,
+                "ratio": 0.002065972222222222,
+                "bbox": {
+                    "x": 640,
+                    "y": 148,
+                    "w": 284,
+                    "h": 84
+                }
+            },
+            "note": "",
+            "sizes": {
+                "before": {
+                    "width": 1280,
+                    "height": 720
+                },
+                "after": {
+                    "width": 1280,
+                    "height": 720
+                }
+            }
+        },
+        {
+            "case": "C05",
+            "before": "before/02-csv.png",
+            "after": "after/02-csv.png",
+            "diff": {
+                "file": "diff/C05.png",
+                "changedPixels": 0,
+                "comparedPixels": 921600,
+                "maskedPixels": 0,
+                "ratio": 0,
+                "bbox": null
+            },
+            "note": "",
+            "sizes": {
+                "before": {
+                    "width": 1280,
+                    "height": 720
+                },
+                "after": {
+                    "width": 1280,
+                    "height": 720
+                }
+            }
+        }
+    ],
+    "screens": [],
+    "summary": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "blocked": 0,
+        "inconclusive": 0,
+        "total": 5,
+        "reproduced": 2,
+        "checkedCases": 4
+    },
+    "tests": [
+        {
+            "name": "単体テスト",
+            "kind": "unit",
+            "command": "pnpm test shipping-fee",
+            "status": "passed",
+            "summary": "29件成功（2ファイル）"
+        },
+        {
+            "name": "型チェック",
+            "kind": "typecheck",
+            "command": "pnpm typecheck",
+            "status": "passed",
+            "summary": "成功"
+        }
+    ],
+    "unverified": [
+        {
+            "item": "複数の配送先に分けた注文の送料",
+            "reason": "ダミーデータを用意していないため未確認"
+        }
+    ],
+    "videos": [],
+    "consistency": [],
+    "recommendedStage": "検証済",
+    "testData": [
+        "送料：一律 500 円（ダミー）",
+        "注文の小計：6200 円、5000 円、3800 円（送料無料の条件は 5000 円以上）"
+    ],
+    "notes": "",
+    "sample": true,
+    "reports": [
+        {
+            "name": "verification-report",
+            "file": "reports/verification-report.html",
+            "bytes": 97264
+        },
+        {
+            "name": "visual-diff",
+            "file": "reports/visual-diff.html",
+            "bytes": 137275
+        },
+        {
+            "name": "operation-evidence",
+            "file": "reports/operation-evidence.md",
+            "bytes": 2753
+        }
+    ],
+    "security": {
+        "checkedAt": "2026-12-21T12:11:32",
+        "hits": []
+    },
+    "buildNotes": []
+}

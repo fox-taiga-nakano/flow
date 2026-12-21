@@ -36,9 +36,11 @@ flow（CLI / 常駐）
 │   ├─ runner/herdr          herdr のペインの claude / codex
 │   ├─ remote/copilot        Copilot Coding Agent
 │   └─ notifier/command      任意のコマンドで通知
+├─ evidence/         検証結果の記録、レポートの作成、PR Artifacts への掲載（flow evidence）
 └─ cli/              flow tick / run / status / approve / reject / lock / stop / logs
 ```
 
+- `evidence/` は `cli/` からだけ使う。`evidence/` から `cli/` は参照せず、出力先と Issue ディレクトリの探し方は `cli/` から渡す。tick（`core/`・`adapters/`）は `evidence/` を使わない
 - TypeScript（Node 24）。外部ライブラリは最小限（YAML パーサー、テンプレートエンジン、CLI 引数）
 - 外部コマンド（gh・herdr・mise）は、すべて `exec` のアダプター経由で呼ぶ（テストで差し替えるため）
 - `--dry-run` では、外部コマンドのうち**状態を変えるもの**を呼ばず、呼ぶ予定のコマンドを表示する（読み取りのコマンドは呼んでよい）
@@ -408,20 +410,21 @@ POST /repos/{owner}/{repo}/issues/{issue}/assignees
 
 ## 10. CLI
 
-| コマンド                                                         | 内容                                                                                                            |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `flow tick [--dry-run]`                                          | tick を 1 回                                                                                                    |
-| `flow run [--interval 60] [--dry-run]`                           | tick をくり返す（Ctrl+C で止める。動いているエージェントは止めない）。TTY では 1 つのフレームを差分で書き換える |
-| `flow status [--json] [<issue>]`                                 | 一覧、または 1 件の詳細（history・gate・ログの末尾）                                                            |
-| `flow answer <issue> "<回答>"`                                   | agent_question に回答し、配達を確認する                                                                         |
-| `flow open <issue>`                                              | agent または Issue のタブを表示する                                                                             |
-| `flow approve` / `reject` / `retry` / `stop <issue>`             | 8 章・6 章。`stop` はエージェントを止めて `stopped` にする（worktree は消さない）                               |
-| `flow lock acquire` / `release` / `list`                         | 7 章                                                                                                            |
-| `flow logs [<issue>] [-f]`                                       | events.ndjson を読みやすく表示                                                                                  |
-| `flow validate`                                                  | WORKFLOW.md の検証だけ                                                                                          |
-| `flow watch [--prime] [--timeout 600]`                           | 本番ログの承認待ち・エラーを待ち、`{ initialized, events }` を 1 行の JSON で出して終わる（10.4）               |
-| `flow issue <dir\|mark\|push\|status>`                           | 同梱の Issue ディレクトリのコマンド（10.4）                                                                     |
-| `flow wt <create\|list\|ports\|sync\|remove\|stop\|agent\|hook>` | 同梱の worktree のコマンド（10.4）                                                                              |
+| コマンド                                                                                   | 内容                                                                                                            |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `flow tick [--dry-run]`                                                                    | tick を 1 回                                                                                                    |
+| `flow run [--interval 60] [--dry-run]`                                                     | tick をくり返す（Ctrl+C で止める。動いているエージェントは止めない）。TTY では 1 つのフレームを差分で書き換える |
+| `flow status [--json] [<issue>]`                                                           | 一覧、または 1 件の詳細（history・gate・ログの末尾）                                                            |
+| `flow answer <issue> "<回答>"`                                                             | agent_question に回答し、配達を確認する                                                                         |
+| `flow open <issue>`                                                                        | agent または Issue のタブを表示する                                                                             |
+| `flow approve` / `reject` / `retry` / `stop <issue>`                                       | 8 章・6 章。`stop` はエージェントを止めて `stopped` にする（worktree は消さない）                               |
+| `flow lock acquire` / `release` / `list`                                                   | 7 章                                                                                                            |
+| `flow logs [<issue>] [-f]`                                                                 | events.ndjson を読みやすく表示                                                                                  |
+| `flow validate`                                                                            | WORKFLOW.md の検証だけ                                                                                          |
+| `flow watch [--prime] [--timeout 600]`                                                     | 本番ログの承認待ち・エラーを待ち、`{ initialized, events }` を 1 行の JSON で出して終わる（10.4）               |
+| `flow evidence <init-cases\|record-test\|build\|check\|publish\|pr-body\|status> <number>` | [検証結果の記録、レポートの作成と掲載](evidence.md)                                                             |
+| `flow issue <dir\|mark\|push\|status>`                                                     | 同梱の Issue ディレクトリのコマンド（10.4）                                                                     |
+| `flow wt <create\|list\|ports\|sync\|remove\|stop\|agent\|hook>`                           | 同梱の worktree のコマンド（10.4）                                                                              |
 
 ヘルプ：`flow --help` / `flow help` で、コマンドの一覧と一言の説明を出す。`flow help <command>` / `flow <command> --help` で、そのコマンドの使い方・引数・オプション・例・関わる gate を出す（`approve` なら gate ごとの `--choice` も）。ヘルプは終了コード 0。知らないコマンドや引数の誤りは、使い方を標準エラーに出して終了コード 1 にする。ヘルプの文言は日本語にする。
 
