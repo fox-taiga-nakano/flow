@@ -1,5 +1,5 @@
 // manifest から 3 種類のレポート（verification-report.html・visual-diff.html・operation-evidence.md）を作る。
-// 同じ manifest からは同じ出力になる（AI が HTML を書き直さない）。外部由来の文字列は必ず esc() を通す。
+// 同じ manifest からは同じ出力になる（AI が HTML を書き直さない）。外部由来の文字列は必ず、機密を隠してから esc() を通す（esc() の後では、変換された機密の値を見つけにくい）。
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
@@ -25,6 +25,7 @@ type Operation = Pick<Manifest, 'issue' | 'pr' | 'summary' | 'videos' | 'fileSiz
         after: { status: string; actual: string }
     })[]
     visuals: Pick<Manifest['visuals'][number], 'case' | 'before' | 'after'>[]
+    screens?: { id: string; title: string }[]
 }
 
 const stBadge = (s: string) => `<span class="st st-${esc(s)}">${esc(STATUS_LABEL[s] ?? s)}</span>`
@@ -83,17 +84,19 @@ export class ImageBudget {
 const prio = (c: Pick<Case, 'verdict'>) =>
     ({ failed: 0, blocked: 1, inconclusive: 2, skipped: 4, passed: 3 } as Record<string, number>)[c.verdict.status] ?? 5
 
-function header(m: Manifest, title: string, extra = '') {
+type Escape = (value: DisplayValue) => string
+
+function header(m: Manifest, E: Escape, title: string, extra = '') {
     const prNo = m.pr?.number
     return `<header>
 <div class="toolbar" style="justify-content:space-between"><h1>${esc(title)}</h1><button type="button" class="tbtn" id="theme" hidden>表示テーマを切り替え</button></div>
 ${m.sample ? '<p class="sample">これはサンプルです。画像・数値はすべてダミーデータで、実際の検証結果ではありません。</p>' : ''}
-<p><strong>Issue #${esc(m.issue.number)}</strong> ${esc(m.issue.title)}${prNo ? ` ／ <strong>PR #${esc(prNo)}</strong>` : ''}</p>
+<p><strong>Issue #${esc(m.issue.number)}</strong> ${E(m.issue.title)}${prNo ? ` ／ <strong>PR #${esc(prNo)}</strong>` : ''}</p>
 ${extra}
 </header>`
 }
 
-function metaList(m: Manifest) {
+function metaList(m: Manifest, E: Escape) {
     const e = m.environment
     const rows = [
         ['リポジトリ', m.repository],
@@ -107,7 +110,7 @@ function metaList(m: Manifest) {
         ],
         ['レポート作成', m.generatedAt],
     ]
-    return `<dl class="meta">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`
+    return `<dl class="meta">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${E(v)}</dd>`).join('')}</dl>`
 }
 
 const summaryChips = (m: Manifest) =>
@@ -206,8 +209,8 @@ export async function renderVerification(m: Manifest, { evidenceDir, config, sec
         ? `<ul>${m.testData.map((t) => `<li>${E(t)}</li>`).join('')}</ul>`
         : '<p class="mut">前提データの記録はありません。</p>'
 
-    const body = `${header(m, '検証レポート', `<p>判定：<strong>${esc(stageText(m))}</strong></p>`)}
-${metaList(m)}
+    const body = `${header(m, E, '検証レポート', `<p>判定：<strong>${esc(stageText(m))}</strong></p>`)}
+${metaList(m, E)}
 ${summaryChips(m)}
 ${consist}
 <h2 id="cases">確認項目</h2>
@@ -302,7 +305,7 @@ export async function renderVisual(m: Manifest, { evidenceDir, config, secrets }
               .map((c) => `<li><a href="#case-${esc(c.id)}">${esc(c.id)}</a></li>`)
               .join('')}</ul>`
         : ''
-    const body = `${header(m, '画面の変更（修正前後の比較）', `<p class="mut">修正前 <code>${esc(short(m.before.sha))}</code> → 修正後 <code>${esc(short(m.after.sha))}</code>／viewport ${esc(m.environment.viewport)}・${esc(m.environment.browser)}</p>`)}
+    const body = `${header(m, E, '画面の変更（修正前後の比較）', `<p class="mut">修正前 <code>${esc(short(m.before.sha))}</code> → 修正後 <code>${esc(short(m.after.sha))}</code>／viewport ${E(m.environment.viewport)}・${E(m.environment.browser)}</p>`)}
 ${pick}
 ${sections.join('\n') || '<p>画面の比較対象がありません。</p>'}
 ${skipped.length || budget.skipped.length ? `<div class="box warn">容量の都合で掲載していない画像があります：${esc([...new Set([...skipped, ...budget.skipped.map((s) => s.group)])].join('、'))}（元ファイルは operation-evidence を参照）。</div>` : ''}
@@ -379,6 +382,22 @@ export function renderOperation(
         }
         out.push('')
     }
+    const pushImages = (id: string) => {
+        const v = m.visuals.find((x) => x.case === id)
+        for (const [phase, rel] of [
+            ['修正前', v?.before],
+            ['修正後', v?.after],
+        ]) {
+            if (!rel) {
+                continue
+            }
+            const a = addAttach(rel, sizeOf(rel), `${id} ${phase}`)
+            if (a) {
+                out.push(`![${mdCell(`${id} ${phase}`)}](./${a})`)
+            }
+        }
+        out.push('')
+    }
     out.push('## 操作と結果', '')
     const order = [...m.cases].sort((a, b) => prio(a) - prio(b) || a.id.localeCompare(b.id))
     for (const c of order) {
@@ -400,20 +419,19 @@ export function renderOperation(
             out.push(`| 判定理由 | ${M(c.verdict.reason)} |`)
         }
         out.push('')
-        const v = m.visuals.find((x) => x.case === c.id)
-        for (const [phase, rel] of [
-            ['修正前', v?.before],
-            ['修正後', v?.after],
-        ]) {
-            if (!rel) {
-                continue
-            }
-            const a = addAttach(rel, sizeOf(rel), `${c.id} ${phase}`)
-            if (a) {
-                out.push(`![${mdCell(`${c.id} ${phase}`)}](./${a})`)
-            }
+        pushImages(c.id)
+    }
+    if (m.screens?.length) {
+        out.push(
+            '## 確認項目に紐づかない画面',
+            '',
+            'checks.tsv に画像の列が無いため、修正前後で同じ名前の画像を並べています。',
+            ''
+        )
+        for (const s of m.screens) {
+            out.push(`### ${M(s.id)} ${M(s.title)}`, '')
+            pushImages(s.id)
         }
-        out.push('')
     }
     if (rejected.length) {
         out.push(

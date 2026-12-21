@@ -432,7 +432,12 @@ export async function prBody(o: Target & { bodyFile: string; out?: string }, io:
         io.output(`pr-body legacy: evidence.mode が ${c.config.mode} のため、管理範囲は作りません`)
         return
     }
-    const pub = await readJson<Publication | null>(path.join(c.evidenceDir, 'publish-result.json'), null)
+    const last = await readJson<Publication | null>(path.join(c.evidenceDir, 'publish-result.json'), null)
+    // A result for another commit, repository or PR says nothing about this evidence: neither its links nor its failure.
+    const pub =
+        last && last.sha === m.after.sha && last.repository === m.repository && last.pr === (m.pr?.number ?? null)
+            ? last
+            : null
     const names = (m.reports ?? []).map((r) => r.name)
     const fallbackReason =
         pub && !['published', 'dry-run', 'skipped'].includes(pub.status) ? pub.reason || pub.status : null

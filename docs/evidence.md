@@ -105,15 +105,15 @@ phase・Issue・session・SHA・ブランチ・開始と終了の時刻・終了
 
 対象を指定するときは `flow --project <path> evidence build 123` のように書きます。worktree に `.flow/WORKFLOW.md` がない場合は、メインのチェックアウトを探します。
 
-| コマンド                                                                                                                | 内容                                                                                    |
-| ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `flow evidence init-cases <Issue>`                                                                                      | `cases.json` の雛形を作る（既にある項目は触らない）                                     |
-| `flow evidence record-test <Issue> --name … --kind unit\|typecheck\|other --command … --log <ファイル> --exit <コード>` | テスト・型チェックの結果を記録する。件数はログから読む（読めなければ「未取得」）        |
-| `flow evidence build <Issue> [--pr N] [--repo owner/repo]`                                                              | `manifest.json`・差分・レポートを作る。機密を検出すると終了コード 3                     |
-| `flow evidence check <Issue>`                                                                                           | 整合性・機密・外部参照・添付の上限の検査                                                |
-| `flow evidence publish <Issue> [--dry-run]`                                                                             | PR Artifacts に載せる。`--dry-run` は読み取りだけの事前確認と、実行予定のコマンドの表示 |
-| `flow evidence pr-body <Issue> --body-file <ファイル>`                                                                  | PR 本文の管理範囲だけを作り直す                                                         |
-| `flow evidence status <Issue>`                                                                                          | mode・判定・掲載の状態                                                                  |
+| コマンド                                                                                                                | 内容                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `flow evidence init-cases <Issue>`                                                                                      | `cases.json` の雛形を作る（既にある項目は触らない）                                               |
+| `flow evidence record-test <Issue> --name … --kind unit\|typecheck\|other --command … --log <ファイル> --exit <コード>` | テスト・型チェックの結果を記録する。件数はログから読む（読めなければ「未取得」）                  |
+| `flow evidence build <Issue> [--pr N] [--repo owner/repo]`                                                              | `manifest.json`・差分・レポートを作る。機密を検出すると終了コード 3                               |
+| `flow evidence check <Issue>`                                                                                           | 整合性・機密・外部参照・添付の上限の検査                                                          |
+| `flow evidence publish <Issue> [--dry-run]`                                                                             | PR Artifacts に載せる。`--dry-run` は読み取りだけの事前確認と、実行予定のコマンドの表示           |
+| `flow evidence pr-body <Issue> --body-file <ファイル>`                                                                  | PR 本文の管理範囲だけを作り直す。リンクは、SHA・リポジトリ・PR が今の検証結果と同じ掲載だけを使う |
+| `flow evidence status <Issue>`                                                                                          | mode・判定・掲載の状態                                                                            |
 
 `--offline` は GitHub に問い合わせない（`build` で PR の SHA を読まない）。Issue のディレクトリは `--dir` か `FLOW_ISSUE_DIR`、無ければ `flow issue dir` で引きます。
 

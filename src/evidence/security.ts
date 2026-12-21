@@ -2,6 +2,7 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
+import { esc, mdCell } from './common.js'
 import type { DisplayValue } from './common.js'
 import type { Config } from './config.js'
 
@@ -67,6 +68,9 @@ export async function loadSecretValues(project: string, config: Config) {
     return [...values]
 }
 
+/** 機密の値そのものと、HTML・Markdown 用に変換した後の形。変換した後の文字列からも見つけられるようにする。 */
+const secretForms = (secret: string) => new Set([secret, esc(secret), mdCell(secret)])
+
 /** text から機密を隠す。{ text, redactions: [{id, count}] } を返す。 */
 export function redact(text: DisplayValue, secrets: string[] = []) {
     let out = String(text ?? '')
@@ -79,10 +83,12 @@ export function redact(text: DisplayValue, secrets: string[] = []) {
         out = out.replace(p.re, () => (hit(p.id, 1), p.to))
     }
     for (const s of secrets) {
-        const parts = out.split(s)
-        if (parts.length > 1) {
-            hit('secret-value', parts.length - 1)
-            out = parts.join(MASK)
+        for (const form of secretForms(s)) {
+            const parts = out.split(form)
+            if (parts.length > 1) {
+                hit('secret-value', parts.length - 1)
+                out = parts.join(MASK)
+            }
         }
     }
     return { text: out, redactions: [...found].map(([id, count]) => ({ id, count })) }
@@ -98,7 +104,7 @@ export function scan(text: DisplayValue, secrets: string[] = []) {
         }
     }
     for (const s of secrets) {
-        if (String(text).includes(s)) {
+        if ([...secretForms(s)].some((form) => String(text).includes(form))) {
             hits.push({ id: 'secret-value', count: 1, note: '設定した機密値' })
         }
     }

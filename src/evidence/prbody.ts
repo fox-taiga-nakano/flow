@@ -3,7 +3,15 @@ import { esc, short, UNKNOWN } from './common.js'
 import type { Manifest } from './manifest.js'
 import { SECTION_END, SECTION_START } from './reports.js'
 
-export type Publication = { status: string; reason?: string; at: string; artifacts?: { name: string; url?: string }[] }
+export type Publication = {
+    status: string
+    reason?: string
+    at: string
+    sha: string | null
+    repository: string
+    pr: number | null
+    artifacts?: { name: string; url?: string }[]
+}
 
 const COPILOT_SUFFIX = '<!-- START COPILOT CODING AGENT SUFFIX -->'
 const ARTIFACT_ROWS: Record<string, string> = {

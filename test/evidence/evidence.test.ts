@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { generate } from '../../scripts/evidence-samples.js'
 import { createProgram } from '../../src/cli/commands.js'
 import { FlowPaths } from '../../src/core/paths.js'
+import { esc, mdCell } from '../../src/evidence/common.js'
 import { DEFAULTS, loadConfig } from '../../src/evidence/config.js'
 import { decodePng, diffImages, encodePng } from '../../src/evidence/png.js'
 import { applyBlock } from '../../src/evidence/prbody.js'
@@ -491,6 +492,31 @@ describe('security', () => {
             expect(text).not.toContain('localhost:3100')
         }
     })
+    it('masks a secret with HTML characters in the header and environment, and scan sees its escaped form', async () => {
+        const secret = `p&a<ss"w|rd`
+        const fx = await fixture(24, {
+            title: `ログイン ${secret} の修正`,
+            runAfter: run(SHA_A, { locale: secret, viewport: secret }),
+        })
+        await fs.writeFile(path.join(fx.project, 'auth.md'), `password: ${secret}\n`)
+        const workflow = path.join(fx.project, '.flow', 'WORKFLOW.md')
+        await fs.writeFile(
+            workflow,
+            (await fs.readFile(workflow, 'utf8')).replace('  mode: both\n', '  mode: both\n  secret_files: [auth.md]\n')
+        )
+        expect((await build(24, fx)).code).toBe(0)
+        for (const f of ['verification-report.html', 'visual-diff.html', 'operation-evidence.md']) {
+            const text = await fs.readFile(path.join(fx.ev, 'reports', f), 'utf8')
+            expect(text).toContain('ログイン ［マスク済み］ の修正')
+            for (const form of [secret, esc(secret), mdCell(secret)]) {
+                expect(text).not.toContain(form)
+            }
+        }
+        for (const form of [secret, esc(secret), mdCell(secret)]) {
+            expect(scan(`x ${form} y`, [secret])).toHaveLength(1)
+            expect(redact(`x ${form} y`, [secret]).text).toBe('x ［マスク済み］ y')
+        }
+    })
     it('only images and videos can be attached', async () => {
         expect(attachKind('a.png')).toBe('image')
         expect(attachKind('a.webm')).toBe('video')
@@ -595,6 +621,9 @@ describe('PR body', () => {
     it('both/artifacts write the counts, the commit, the unconfirmed items and the links without icons', async () => {
         const pub = {
             status: 'published',
+            sha: SHA_A,
+            repository: 'o/r',
+            pr: 9,
             artifacts: [{ name: 'verification-report', url: 'https://github.com/o/r/pull/9/artifacts/3', number: 3 }],
         }
         for (const mode of ['both', 'artifacts']) {
@@ -609,8 +638,57 @@ describe('PR body', () => {
             expect(text).toContain('手で書いた表')
         }
     })
+    it.each([
+        ['another commit', { sha: 'c'.repeat(40) }],
+        ['another PR', { pr: 10 }],
+        ['another repository', { repository: 'o/other' }],
+    ])('does not reuse a publication of %s', async (_name, other) => {
+        const fx = await fixture(34)
+        await build(34, fx)
+        const file = path.join(fx.dir, 'pr-body.md')
+        const url = 'https://github.com/o/r/pull/9/artifacts/1'
+        const body = async (extra: object) => {
+            await fs.writeFile(
+                path.join(fx.ev, 'publish-result.json'),
+                JSON.stringify({
+                    status: 'published',
+                    sha: SHA_A,
+                    repository: 'o/r',
+                    pr: 9,
+                    artifacts: [{ name: 'verification-report', url }],
+                    ...extra,
+                })
+            )
+            await fs.writeFile(file, '本文\n')
+            const r = await cli([
+                '--project',
+                fx.project,
+                'evidence',
+                'pr-body',
+                '34',
+                '--dir',
+                fx.dir,
+                '--body-file',
+                file,
+            ])
+            expect(r.code).toBe(0)
+            return fs.readFile(file, 'utf8')
+        }
+        expect(await body({})).toContain(url)
+        const stale = await body(other)
+        expect(stale).not.toContain(url)
+        expect(stale).toContain('（未掲載）')
+        // A failure of the other publication is not this result's failure either.
+        expect(await body({ ...other, status: 'failed', reason: '古い失敗' })).not.toContain('古い失敗')
+    })
     it('falls back to the legacy wording when publishing failed', async () => {
-        const { text, r } = await body('artifacts', { status: 'auth_error', reason: '認証が通りません' })
+        const { text, r } = await body('artifacts', {
+            status: 'auth_error',
+            reason: '認証が通りません',
+            sha: SHA_A,
+            repository: 'o/r',
+            pr: 9,
+        })
         expect(text).toContain('従来の形で本文に載せています')
         expect(r.out).toContain('fallback legacy')
     })
@@ -869,6 +947,17 @@ describe('real-data compatibility', () => {
         expect(html).toContain('id="case-S01"')
         expect(html).toContain('確認項目に紐づかない画面')
         expect(m.summary.total).toBe(1)
+        const operation = await fs.readFile(path.join(fx.ev, 'reports', 'operation-evidence.md'), 'utf8')
+        expect(operation).toContain('### S01 01-list')
+        const attachments = JSON.parse(await fs.readFile(path.join(fx.ev, 'reports', 'attachments.json'), 'utf8'))
+        expect(attachments.map((a: { as: string }) => a.as)).toEqual([
+            'attachments/before-01-list.png',
+            'attachments/after-01-list.png',
+        ])
+        for (const { as } of attachments) {
+            expect(operation).toContain(`](./${as})`)
+            await expect(fs.access(path.join(fx.ev, 'reports', as))).resolves.toBeUndefined()
+        }
     })
     it('looks for WORKFLOW.md in the main checkout when run from a worktree without one', async () => {
         const main = await temp()
@@ -1061,17 +1150,13 @@ describe('flow evidence', () => {
         expect(await fs.readFile(out, 'utf8')).toContain('<!-- flow-evidence:start -->')
     })
     it('returns 3 for a security hit and 2 for a blocked dry run', async () => {
-        const fx = await fixture(82)
+        // IDs are written as they are, so the scan is what stops this one.
+        const id = 'ghp_abcdefghijklmnopqrstuvwxyz'
+        const rows: Row[] = [['OK', 'A', 'a', id, 'a', '01-home']]
+        const fx = await fixture(82, { before: rows, after: rows })
         const args = ['--project', fx.project, 'evidence']
         const env = { FLOW_ISSUE_DIR: fx.dir }
-        expect(
-            (
-                await cli(
-                    [...args, 'build', '82', '--offline', '--pr', '7', '--repo', 'demo/ghp_abcdefghijklmnopqrstuvwxyz'],
-                    env
-                )
-            ).code
-        ).toBe(3)
+        expect((await cli([...args, 'build', '82', '--offline', '--pr', '7', '--repo', 'demo/app'], env)).code).toBe(3)
         expect((await cli([...args, 'publish', '82', '--offline', '--dry-run'], env)).code).toBe(2)
     })
 })
