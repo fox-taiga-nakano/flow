@@ -472,11 +472,17 @@
                 border-radius: 0;
             }
             .stage[data-fit='natural'] .im {
-                width: max-content;
+                width: min(calc(var(--z, 1)*var(--f, 100%)), calc(var(--z, 1)*var(--w, 100%)));
             }
-            .stage[data-fit='natural'] img {
-                width: auto;
-                zoom: var(--z, 1);
+            .im[role='button'] {
+                cursor: zoom-in;
+            }
+            .im[role='button']:focus-visible {
+                outline: 3px solid var(--acc);
+                outline-offset: -3px;
+            }
+            .stage[data-mode='slider'] .im {
+                cursor: inherit;
             }
             .hl {
                 position: absolute;
@@ -1113,13 +1119,27 @@
 
             <footer>
                 JavaScript
-                が使えない環境では、修正前・修正後・差分を縦に並べて表示します。画像サイズが異なる場合は拡大縮小せず、原寸のまま並べます。
+                が使えない環境では、修正前・修正後・差分を縦に並べて表示します。画像サイズが異なる場合は、同じ縮尺で縦に並べます。
             </footer>
         </main>
         <script id="fe-visual" type="text/plain">
             (function(){
             var d=document,root=d.documentElement;root.className+=' js';
             var th=d.getElementById('theme');if(th){th.hidden=false;th.addEventListener('click',function(){var dark=root.getAttribute('data-theme')==='dark'||(!root.getAttribute('data-theme')&&matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);root.setAttribute('data-theme',dark?'light':'dark')})}
+
+            function modal(){
+            function mk(t,c,x){var e=d.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e}
+            var dlg=mk('dialog','shot');
+            if(!dlg.showModal)return null;
+            var hd=mk('div','shot-h'),ti=mk('span','t'),fu=mk('button','tbtn'),cl=mk('button','tbtn','閉じる'),bd=mk('div','shot-b'),im=mk('img');
+            fu.type=cl.type='button';hd.appendChild(ti);hd.appendChild(fu);hd.appendChild(cl);bd.appendChild(im);dlg.appendChild(hd);dlg.appendChild(bd);d.body.appendChild(dlg);
+            function full(on){bd.className='shot-b'+(on?' full':'');fu.textContent=on?'画面に合わせる':'原寸で表示'}
+            fu.addEventListener('click',function(){full(bd.className==='shot-b')});cl.addEventListener('click',function(){dlg.close()});
+            dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
+            dlg.addEventListener('close',function(){root.style.overflow=''});
+            return function(src,title){im.src=src.src;im.alt=src.alt;ti.textContent=title;dlg.setAttribute('aria-label',src.alt);full(false);root.style.overflow='hidden';dlg.showModal()}}
+
+            var show=modal();
             function el(t,a,x){var e=d.createElement(t);for(var k in a||{})e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e}
             [].forEach.call(d.querySelectorAll('.vcase'),function(c){
             var st=c.querySelector('.stage');if(!st)return;
@@ -1127,7 +1147,7 @@
             var bar=c.querySelector('.bar');if(!bar)return;
             var modes=[];if(cmp){modes.push(['side','並列'],['slider','スライダー'],['toggle','切り替え']);if(hasDiff)modes.push(['diff','差分'])}
             var btns={};
-            function set(m){if(z>1)zoom(1);st.setAttribute('data-mode',m);for(var k in btns)btns[k].setAttribute('aria-pressed',String(k===m));
+            function set(m){if(z>1)zoom(1);if(show)[].forEach.call(st.querySelectorAll('.im'),function(x){x.tabIndex=m==='slider'?-1:0});st.setAttribute('data-mode',m);for(var k in btns)btns[k].setAttribute('aria-pressed',String(k===m));
 
             if(m==='toggle'){var on=st.querySelector('figure.on')||st.querySelector('.f-before');[].forEach.call(st.querySelectorAll('figure'),function(f){f.className=f.className.replace(/\bon\b/g,'').trim()});on.className+=' on'}}
             function flip(){var f=st.querySelectorAll('.f-before,.f-after'),a=/\bon\b/.test(f[0].className);[].forEach.call(f,function(x){x.className=x.className.replace(/\bon\b/g,'').trim()});(a?f[1]:f[0]).className+=' on'}
@@ -1142,6 +1162,10 @@
             function up(){drag=false}vp0.addEventListener('pointerup',up);vp0.addEventListener('pointercancel',up)}
             if(st.querySelector('.hl')){var hb=el('button',{type:'button','aria-pressed':'true'},'変更箇所の枠');hb.addEventListener('click',function(){var on=st.getAttribute('data-hl')!=='0';st.setAttribute('data-hl',on?'0':'1');hb.setAttribute('aria-pressed',String(!on))});bar.appendChild(hb)}
             if(cmp)bar.appendChild(el('span',{'class':'sep'}));
+            if(show)[].forEach.call(st.querySelectorAll('.im'),function(x){var g=x.querySelector('img'),h=c.querySelector('h3').cloneNode(true),b=h.querySelector('.st');if(b)b.remove();
+            var t=x.parentNode.querySelector('.lbl').textContent+' '+h.textContent.trim();x.setAttribute('role','button');x.setAttribute('aria-label',t+'を拡大');
+            function open(){if(st.getAttribute('data-mode')!=='slider')show(g,t)}
+            x.addEventListener('click',open);x.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});
             function zoom(n){var vp=st.querySelector('.vp'),was=z;z=Math.max(1,Math.min(4,n));if(was===1&&z>1){vp.style.height=vp.getBoundingClientRect().height+'px'}else if(z===1){vp.style.height=''}st.style.setProperty('--z',String(z));zl.textContent=Math.round(z*100)+'%'}
             var zo=el('button',{type:'button','aria-label':'縮小'},'−'),zl=el('span',{},'100%'),zi=el('button',{type:'button','aria-label':'拡大'},'＋');
             zo.addEventListener('click',function(){zoom(z-0.5)});zi.addEventListener('click',function(){zoom(z+0.5)});bar.appendChild(zo);bar.appendChild(zl);bar.appendChild(zi);

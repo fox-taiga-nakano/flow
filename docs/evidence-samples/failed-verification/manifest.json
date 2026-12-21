@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generatedAt": "2026-12-21T13:42:16",
+    "generatedAt": "2026-12-21T14:06:10",
     "issue": {
         "number": 4,
         "title": "【サンプル】検証に失敗した例（失敗・実施不可・判定不能を含む）"
@@ -306,12 +306,12 @@
         {
             "name": "verification-report",
             "file": "reports/verification-report.html",
-            "bytes": 54792
+            "bytes": 55051
         },
         {
             "name": "visual-diff",
             "file": "reports/visual-diff.html",
-            "bytes": 68451
+            "bytes": 70280
         },
         {
             "name": "operation-evidence",
@@ -320,7 +320,7 @@
         }
     ],
     "security": {
-        "checkedAt": "2026-12-21T13:42:16",
+        "checkedAt": "2026-12-21T14:06:10",
         "hits": []
     },
     "buildNotes": []

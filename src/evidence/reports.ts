@@ -8,6 +8,7 @@ import { esc, formatBytes, mdCell, short, STATUS, STATUS_LABEL, UNKNOWN } from '
 import type { DisplayValue } from './common.js'
 import type { Config } from './config.js'
 import type { Manifest } from './manifest.js'
+import { pngSize } from './png.js'
 import { attachKind, redact } from './security.js'
 
 type RenderOptions = { config: Config; secrets: string[]; evidenceDir: string }
@@ -246,6 +247,19 @@ ${figs ? `<h2>スクリーンショット</h2><p class="mut">画像をクリッ�
     return { html, embedded: budget.used, omitted: budget.skipped }
 }
 
+/** HTML に埋め込んだ画像の大きさ。PNG 以外は読まない。 */
+function embeddedSize(src: string | null | undefined) {
+    const prefix = 'data:image/png;base64,'
+    if (!src?.startsWith(prefix)) {
+        return undefined
+    }
+    try {
+        return pngSize(Buffer.from(src.slice(prefix.length, prefix.length + 64), 'base64'))
+    } catch {
+        return undefined
+    }
+}
+
 export async function renderVisual(m: Manifest, { evidenceDir, config, secrets }: RenderOptions) {
     const budget = new ImageBudget(evidenceDir, config.html_budget_bytes)
     const red = (s: DisplayValue) => redact(s, secrets).text
@@ -292,6 +306,9 @@ export async function renderVisual(m: Manifest, { evidenceDir, config, secrets }
             box && area && (box.w * box.h) / (area.width * area.height) < 0.8
                 ? `<span class="hl" style="left:${pct(box.x, area.width)};top:${pct(box.y, area.height)};width:${pct(box.w, area.width)};height:${pct(box.h, area.height)}"></span>`
                 : ''
+        const size = { b: v.sizes?.before ?? embeddedSize(b), a: v.sizes?.after ?? embeddedSize(a) }
+        // 大きさの違う画像は、比べられるように同じ縮尺で縮めて幅に収める
+        const widest = Math.max(size.b?.width ?? 0, size.a?.width ?? 0)
         const fig = (
             kind: 'before' | 'after' | 'diff',
             label: string,
@@ -299,7 +316,7 @@ export async function renderVisual(m: Manifest, { evidenceDir, config, secrets }
             size?: { width: number; height: number }
         ) =>
             src
-                ? `<figure class="f-${kind}${kind === 'before' ? ' on' : ''}"><figcaption><span class="lbl lbl-${kind}">${esc(label)}</span>${size ? ` ${size.width}x${size.height}` : ''}</figcaption><div class="im"><img alt="${esc(c.id)} ${esc(label)}" src="${src}"${size ? ` width="${size.width}" height="${size.height}"` : ''}>${kind === 'diff' ? '' : mark}</div></figure>`
+                ? `<figure class="f-${kind}${kind === 'before' ? ' on' : ''}"><figcaption><span class="lbl lbl-${kind}">${esc(label)}</span>${size ? ` ${size.width}x${size.height}` : ''}</figcaption><div class="im"${size && !cmp ? ` style="--w:${size.width}px;--f:${pct(size.width, widest)}"` : ''}><img alt="${esc(c.id)} ${esc(label)}" src="${src}"${size ? ` width="${size.width}" height="${size.height}"` : ''}>${kind === 'diff' ? '' : mark}</div></figure>`
                 : ''
         const diffInfo = v.diff
             ? `${v.diff.changedPixels.toLocaleString('ja-JP')} / ${v.diff.comparedPixels.toLocaleString('ja-JP')} 画素が変化（${(v.diff.ratio * 100).toFixed(2)}%）${v.diff.maskedPixels ? `、マスク ${v.diff.maskedPixels.toLocaleString('ja-JP')} 画素を除外` : ''}。差分は見た目の確認用で、判定には使いません`
@@ -326,7 +343,7 @@ ${top.length ? `<dl class="look">${dl(top)}</dl>` : ''}
 <details><summary>確認項目・操作内容などの詳細</summary><dl>${dl(rest)}</dl></details>
 <div class="bar" role="group" aria-label="比較の表示方法"></div>
 <div class="stage" data-mode="stack" data-comparable="${cmp ? 1 : 0}"${cmp ? '' : ' data-fit="natural"'}>
-<div class="vp">${fig('before', '修正前', b, v.sizes?.before)}${fig('after', '修正後', a, v.sizes?.after)}${cmp ? fig('diff', '差分', d, v.sizes?.after) : ''}</div>
+<div class="vp">${fig('before', '修正前', b, size.b)}${fig('after', '修正後', a, size.a)}${cmp ? fig('diff', '差分', d, size.a) : ''}</div>
 </div>
 </section>`)
     }
@@ -347,7 +364,7 @@ ${top.length ? `<dl class="look">${dl(top)}</dl>` : ''}
 ${pick}
 ${sections.join('\n') || '<p>画面の比較対象がありません。</p>'}
 ${skipped.length || budget.skipped.length ? `<div class="box warn">容量の都合で掲載していない画像があります：${esc([...new Set([...skipped, ...budget.skipped.map((s) => s.group)])].join('、'))}（元ファイルは operation-evidence を参照）。</div>` : ''}
-<footer>JavaScript が使えない環境では、修正前・修正後・差分を縦に並べて表示します。画像サイズが異なる場合は拡大縮小せず、原寸のまま並べます。</footer>`
+<footer>JavaScript が使えない環境では、修正前・修正後・差分を縦に並べて表示します。画像サイズが異なる場合は、同じ縮尺で縦に並べます。</footer>`
     const html = page({ title: `画面比較 #${m.issue.number}`, body, code: VISUAL_JS, id: 'fe-visual' })
     return { html, embedded: budget.used, omitted: budget.skipped, cases: sections.length }
 }

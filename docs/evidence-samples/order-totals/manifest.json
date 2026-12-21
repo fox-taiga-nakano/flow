@@ -1,6 +1,6 @@
 {
     "schema": 1,
-    "generatedAt": "2026-12-21T13:42:14",
+    "generatedAt": "2026-12-21T14:06:08",
     "issue": {
         "number": 1,
         "title": "【サンプル】小計が 5000 円以上の注文を送料無料にする"
@@ -388,12 +388,12 @@
         {
             "name": "verification-report",
             "file": "reports/verification-report.html",
-            "bytes": 103158
+            "bytes": 103417
         },
         {
             "name": "visual-diff",
             "file": "reports/visual-diff.html",
-            "bytes": 143150
+            "bytes": 144979
         },
         {
             "name": "operation-evidence",
@@ -402,7 +402,7 @@
         }
     ],
     "security": {
-        "checkedAt": "2026-12-21T13:42:14",
+        "checkedAt": "2026-12-21T14:06:08",
         "hits": []
     },
     "buildNotes": []
