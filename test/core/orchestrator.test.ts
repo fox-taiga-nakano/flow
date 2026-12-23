@@ -3,6 +3,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { atomic } from '../../src/core/files.js'
+import type { RunnerAgent } from '../../src/core/types.js'
 import { harness, pr, starts } from '../helpers.js'
 
 const dirs: string[] = []
@@ -434,6 +435,51 @@ describe('approval and recovery edge cases', () => {
         await h.o.tick()
         expect((await h.o.states.read(1))?.completed).toEqual(['complete'])
         expect(h.a.workspace.remove).not.toHaveBeenCalled()
+    })
+    it('runs cleanup before complete when a PR is merged without a review request', async () => {
+        const h = await setup({ stage: '検証済' })
+        const external = { key: 'ext', branch: 'branch-101', path: path.join(h.dir, 'ext'), workspaceId: 'w9', slot: 2 }
+        h.workspaces.push({ key: 'main', branch: 'main', path: h.dir, workspaceId: 'w0', slot: null }, external)
+        h.prs.set(1, [pr()])
+        await h.o.tick()
+        await h.o.control(1, 'approve', { gate: 'finish_start', choice: 'skip' })
+        await h.o.tick()
+        expect((await h.o.states.read(1))?.workspaces).toHaveLength(1)
+        h.prs.set(1, [{ ...pr(), state: 'merged' }])
+        await h.o.tick()
+        expect(await h.o.states.read(1)).toMatchObject({ step: 'cleanup', gate: { name: 'cleanup' } })
+        expect(h.a.workspace.remove).not.toHaveBeenCalled()
+        await h.o.control(1, 'approve', { gate: 'cleanup' })
+        await h.o.tick()
+        expect(h.a.workspace.remove).toHaveBeenCalledTimes(1)
+        await h.o.tick()
+        const done = await h.o.states.read(1)
+        expect(done?.completed).toEqual(expect.arrayContaining(['cleanup', 'complete']))
+        expect(h.a.exec.run).toHaveBeenCalledWith(
+            expect.objectContaining({ command: "flow issue mark '1' 完了", mutation: true })
+        )
+    })
+    it('notifies and completes a merged PR when cleanup cannot remove a busy worktree', async () => {
+        const h = await setup({ stage: '検証済' })
+        h.workflow.gates.cleanup = 'auto'
+        const external = { key: 'ext', branch: 'branch-101', path: path.join(h.dir, 'ext'), workspaceId: 'w9', slot: 2 }
+        h.workspaces.push({ key: 'main', branch: 'main', path: h.dir, workspaceId: 'w0', slot: null }, external)
+        h.prs.set(1, [pr()])
+        await h.o.tick()
+        await h.o.control(1, 'approve', { gate: 'finish_start', choice: 'skip' })
+        await h.o.tick()
+        vi.mocked(h.a.runner.list).mockResolvedValue([
+            { paneId: 'w9:p2', workspaceId: 'w9', status: 'working' } as RunnerAgent,
+        ])
+        h.prs.set(1, [{ ...pr(), state: 'merged' }])
+        await h.o.tick()
+        await h.o.tick()
+        expect(h.a.workspace.remove).not.toHaveBeenCalled()
+        expect(h.a.notifier.notify).toHaveBeenCalledWith(
+            expect.objectContaining({ title: 'worktree を削除できませんでした' })
+        )
+        expect((await h.o.states.read(1))?.completed).toEqual(expect.arrayContaining(['cleanup', 'complete']))
+        expect(h.workspaces).toContain(external)
     })
     it('rejects keep for a start gate of a step that does not remove worktrees', async () => {
         const h = await setup({ stage: '検証済' })

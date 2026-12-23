@@ -720,10 +720,18 @@ export class Orchestrator {
                 (step.when_pr_merged || !!step.when_pr_review_requested?.length) && !s.completed.includes(name)
         )
     }
-    private selectPrStep(pending: [string, Step][], prs: TrackerPR[]): [string, Step] | undefined {
+    private selectPrStep(s: State, pending: [string, Step][], prs: TrackerPR[]): [string, Step] | undefined {
         const merge = pending.find(([, step]) => step.when_pr_merged)
         if (merge && prs.some((pr) => pr.state === 'merged')) {
-            return merge
+            // レビュー依頼を経ずにマージされても、worktree が残っていれば先に cleanup で消す（再試行の上限まで失敗した cleanup は飛ばす）
+            const max = this.workflow.retry.max_attempts
+            const cleanup = pending.find(
+                ([name, step]) =>
+                    step.when_pr_review_requested &&
+                    step.action?.remove_workspaces &&
+                    !s.history.some((h) => h.step === name && h.result === 'failed' && h.attempt >= max)
+            )
+            return cleanup && s.workspaces.length > 0 ? cleanup : merge
         }
         return pending.find(([, step]) => {
             const users = new Set(step.when_pr_review_requested?.map((login) => login.toLowerCase()))
@@ -748,7 +756,7 @@ export class Orchestrator {
         }
         const issue = knownIssue ?? (await this.a.tracker.getIssue(s.issue))
         const prs = await this.a.tracker.findPullRequests(s.issue)
-        const selected = this.selectPrStep(pending, prs)
+        const selected = this.selectPrStep(s, pending, prs)
         if (failed && !selected?.[1].when_pr_merged) {
             return
         }
@@ -997,7 +1005,7 @@ export class Orchestrator {
         }
         const prs = await this.a.tracker.findPullRequests(s.issue)
         const pending = this.pendingPrSteps(s)
-        const prStep = this.selectPrStep(pending, prs) ?? pending.find(([name]) => name === s.step)
+        const prStep = this.selectPrStep(s, pending, prs) ?? pending.find(([name]) => name === s.step)
         if (prStep) {
             return prStep
         }
@@ -1197,7 +1205,11 @@ export class Orchestrator {
         }
         if (step.action) {
             s.attempt++
-            if (step.action.remove_workspaces && !(await this.removeWorkspaces(s))) {
+            // マージ後の cleanup は待たない。削除できない worktree は通知して残し、complete へ進む
+            const merged =
+                !!step.when_pr_review_requested &&
+                (await this.a.tracker.findPullRequests(s.issue)).some((pr) => pr.state === 'merged')
+            if (step.action.remove_workspaces && !(await this.removeWorkspaces(s, undefined, merged))) {
                 s.attempt--
                 await this.save(s)
                 return
