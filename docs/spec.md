@@ -310,7 +310,7 @@ pr-verify スキルの worktree 側（手順 3〜10）で動作確認してく�
 2. **候補の取得**：`tracker.listCandidates()`。新しい Issue は `stageStore.ensure()` で初期状態にし、state.json を作る
 3. **突き合わせ**（`running` / `waiting_*` の Issue ごと）
    - 関連する open PR のレビュー依頼先に設定ユーザーが1人以上いると `cleanup` に進む（`gate_before: cleanup` に従う）。
-   - 関連 PR がマージされたら `complete` に進み、Issue の段階を「完了」にする。
+   - 関連 PR がマージされたら `complete` に進み、Issue の段階を「完了」にする。レビュー依頼を経ずにマージされ、flow が記録した worktree が残っている場合は、先に `cleanup` に進む（再試行の上限まで失敗した `cleanup` は飛ばす）。マージ後の `cleanup` は、人のエージェントが使用中などで削除できない worktree を通知して残し、`complete` に進む。
    - PR による起動条件を満たさず、Issue が closed・アサインが外れた・見つからない場合は、エージェントを `stop` し、`stopped` にして通知する（worktree は消さない）。
    - エージェントの状態が `gone`：失敗として扱う（6 章）
    - `blocked`：`waiting_gate`（gate 名 `agent_question`）にして通知する。人がペインで答えたら、次の tick で `working` に戻ったのを見て `running` に戻す
