@@ -63,23 +63,29 @@ async function run(mode: string, target: 'stdout' | 'stderr', piped: boolean) {
             ? 'set -o pipefail; "$@" | head -1'
             : 'set -o pipefail; "$@" 2>&1 1>/dev/null | head -1'
         : '"$@"'
-    const result = spawnSync('bash', ['-c', script, 'epipe-test', process.execPath, fixture, root, mode, target], {
-        encoding: 'utf8',
-        timeout: 15_000,
-        maxBuffer: 4 * 1024 * 1024,
-    })
+    const result = spawnSync(
+        'bash',
+        ['-c', script, 'epipe-test', process.execPath, fixture, root, mode, target, piped ? 'piped' : 'plain'],
+        {
+            encoding: 'utf8',
+            timeout: 15_000,
+            maxBuffer: 4 * 1024 * 1024,
+        }
+    )
     expect(result.error).toBeUndefined()
     expect(result.signal).toBeNull()
     expect(result.status, result.stderr).toBe(0)
     expect(result.stderr).toBe('')
     expect(result.stdout).not.toMatch(/write EPIPE|Unhandled|node:events|\bat .*\.js:\d+/)
     const finished = JSON.parse(await fs.readFile(path.join(root, 'finished.json'), 'utf8'))
+    expect(finished.closed).toBe(piped)
     if (piped) {
-        expect(finished.closed).toBe(true)
         if (['tick', 'run', 'approve'].includes(mode)) {
             expect(finished.observedBrokenDuringAction).toBe(true)
         }
         expect(result.stdout.trim().split('\n')).toHaveLength(1)
+    } else {
+        expect(finished.observedBrokenDuringAction).toBe(false)
     }
     // Read back every persistent file, including actual state/index/locks/events.
     for (const entry of await fs.readdir(root, { recursive: true })) {
