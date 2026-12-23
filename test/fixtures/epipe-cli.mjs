@@ -2,7 +2,6 @@
 import { CommanderError } from 'commander'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
 
 import { createProgram } from '../../src/cli/commands.js'
 import { createServices } from '../../src/cli/runtime.js'
@@ -11,9 +10,9 @@ import { Orchestrator } from '../../src/core/orchestrator.js'
 import { initialState } from '../../src/core/state.js'
 import { parseWorkflow } from '../../src/core/workflow.js'
 
-const [root, mode, target = 'stdout'] = process.argv.slice(2)
-if (!root || !mode) {
-    throw new Error('isolated fixture root and mode required')
+const [root, mode, target = 'stdout', transport = 'plain'] = process.argv.slice(2)
+if (!root || !mode || !['plain', 'piped'].includes(transport)) {
+    throw new Error('isolated fixture root, mode and valid transport required')
 }
 const services = createServices(root)
 const write = target === 'stderr' ? services.error : services.output
@@ -36,12 +35,32 @@ const dir = (n) => path.join(root, 'issues', String(n))
 for (const i of candidates) {
     await fs.mkdir(dir(i.number), { recursive: true })
 }
+// Only piped runs expect a broken output stream. Wait for the real writer's
+// notification, not for a scheduler-dependent amount of time.
+async function waitForBrokenPipe(phase) {
+    if (transport !== 'piped' || services.outputSignal.aborted) {
+        return
+    }
+    const signal = services.outputSignal
+    const timeoutMs = 5_000
+    await new Promise((resolve, reject) => {
+        const onAbort = () => {
+            clearTimeout(timer)
+            resolve()
+        }
+        const timer = setTimeout(() => {
+            signal.removeEventListener('abort', onAbort)
+            reject(new Error(`EPIPE not observed (${mode}/${target}, ${phase}) within ${timeoutMs}ms`))
+        }, timeoutMs)
+        signal.addEventListener('abort', onAbort, { once: true })
+    })
+}
 let outputDuringAction = false
 let observedBrokenDuringAction = false
 async function checkpoint() {
     outputDuringAction = true
     write('途中の出力\n' + 'long output for pipe closure\n'.repeat(8192))
-    await delay(30) // Let head exit and the asynchronous stream error arrive.
+    await waitForBrokenPipe('checkpoint')
     observedBrokenDuringAction ||= services.outputSignal.aborted
 }
 const workspaces = []
@@ -139,7 +158,7 @@ try {
         throw error
     }
 }
-await delay(30) // Include errors from the last queued output, after parseAsync.
+await waitForBrokenPipe('parseAsync')
 const states = []
 for (const i of candidates) {
     const state = await o.states.read(i.number)
