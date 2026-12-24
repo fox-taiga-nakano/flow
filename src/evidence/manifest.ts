@@ -97,6 +97,12 @@ export type Manifest = Awaited<ReturnType<typeof buildManifest>> & {
     buildNotes?: string[]
 }
 
+/** 検証したコミットと違うときの PR の先頭。同じとき・分からないときは null。 */
+export function movedHead(m: { pr: PullRequest | null; after: { sha: string | null } }) {
+    const head = m.pr?.headSha
+    return head && m.after.sha && head !== m.after.sha ? head : null
+}
+
 export const SCHEMA = 1
 
 const PREREQ = /（前提[^）]*）|\(前提[^)]*\)/

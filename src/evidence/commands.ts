@@ -358,11 +358,12 @@ export async function publish(o: Target & PublishOptions, io: Io): Promise<numbe
             }
         }
         const attachments = await readJson<Attachment[]>(path.join(reports, 'attachments.json'), [])
-        const steps = plan(m, reports, reportFiles(names), attachments)
+        const planFor = (commit: string | null) => plan(m, commit, reports, reportFiles(names), attachments)
         if (o.offline) {
             if (!o.dryRun) {
                 throw new Error('--offline は --dry-run と一緒に指定してください')
             }
+            const steps = planFor(m.after.sha)
             for (const s of steps) {
                 io.output(`plan gh ${s.args.map((a) => (/\s/.test(a) ? JSON.stringify(a) : a)).join(' ')}`)
             }
@@ -378,6 +379,8 @@ export async function publish(o: Target & PublishOptions, io: Io): Promise<numbe
         if (!pre.ok) {
             return done(pre.status, pre.reason)
         }
+        // 検証後の変更がテストだけのときも載せる。PR の一覧には先頭のコミットの版が出るので、先頭に結び付ける
+        const steps = planFor(pre.head)
         for (const s of steps) {
             io.output(`plan gh ${s.args.map((a) => (/\s/.test(a) ? JSON.stringify(a) : a)).join(' ')}`)
         }
@@ -406,7 +409,7 @@ export async function publish(o: Target & PublishOptions, io: Io): Promise<numbe
                     number: hit.number,
                     url: hit.url || `https://github.com/${m.repository}/pull/${m.pr!.number}/artifacts/${hit.number}`,
                     commit: hit.commitOid,
-                    verified: hit.commitOid === m.after.sha,
+                    verified: hit.commitOid === pre.head,
                 })
             }
         }

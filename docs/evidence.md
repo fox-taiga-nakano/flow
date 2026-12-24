@@ -130,7 +130,7 @@ phase・Issue・session・SHA・ブランチ・開始と終了の時刻・終了
 | `auth_error`          | `gh` の認証が通らない                                     | `gh auth login`                                                            |
 | `no_permission`       | リポジトリへの書き込み権限が無い                          | 権限を確かめる                                                             |
 | `pr_mismatch`         | PR が閉じている・ブランチが検証した PR と違う             | PR 番号・ブランチを確かめる                                                |
-| `head_moved`          | 検証した SHA が PR の先頭と違う（検証後に push があった） | 再検証する。古い結果は載せない                                             |
+| `head_moved`          | 検証した SHA が PR の先頭と違う（検証後に push があった） | 再検証する。古い結果は載せない。違いがテストのファイルだけなら載せる（下） |
 | `preview_unavailable` | Feature preview が無効、または拡張が古い                  | `gh extension upgrade github/gh-pr-artifact`、Feature preview を有効にする |
 | `security_blocked`    | レポートに機密の疑い                                      | 原因を除いて撮り直す                                                       |
 | `no_reports`          | 載せるレポートが無い                                      | `build` を実行する                                                         |
@@ -138,7 +138,8 @@ phase・Issue・session・SHA・ブランチ・開始と終了の時刻・終了
 | `partial` `failed`    | 一部または全部が載らなかった                              | `publish` だけをもう一度実行する（同名は更新される。検証はやり直さない）   |
 
 - 同じ名前で載せ直すと**新しい版として更新**される（重複しない）。他のユーザーの同名の Artifact は触らない
-- 載せるときは `--commit <検証した SHA（完全な 40 文字）>` を付ける
+- 載せるときは `--commit <PR の先頭の SHA（完全な 40 文字）>` を付ける
+- 検証後の変更がテストのファイル（`*.test.ts`・`*.spec.ts` など。拡張子は js / ts / jsx / tsx とその cjs / mjs / cts / mts）だけのときは、再検証しなくても載せる。1 つでもほかのファイルが変わっていれば `head_moved` で止める。レポートと PR 本文には、検証したコミットと PR の先頭の両方を書く（push の後に `build` を実行し直す）
 - 一時的な失敗（タイムアウト・レート制限・5xx）だけ再試行する。恒久的な失敗は 1 回で止める
 - 保存はできたが添付に失敗したとき（`gh` の終了コードは非 0）は `saved_attach_failed`。成功にはしない
 - **検証の成否と掲載の成否は別**。掲載に失敗しても `manifest.json` の判定は変わらない

@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
-import { jstStamp } from './common.js'
+import { jstStamp, short } from './common.js'
 import type { Manifest } from './manifest.js'
 import type { Attachment } from './reports.js'
 import { redact } from './security.js'
@@ -37,6 +37,29 @@ export function gh(
         code: r.status ?? (r.error ? 127 : 1),
         out: r.stdout ?? '',
         err: (r.stderr ?? '') + (r.error ? String(r.error.message) : ''),
+    }
+}
+
+const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/
+/** GitHub の比較 API が返すファイルの上限。届いたら全部を確かめられない */
+const COMPARE_MAX_FILES = 300
+
+/** 検証したコミットから PR の先頭までの変更が、テストのファイルだけか。確かめられないときは false。 */
+function onlyTestsChanged(repo: string, from: string, to: string, env: NodeJS.ProcessEnv) {
+    const r = gh(['api', `repos/${repo}/compare/${from}...${to}`], { env })
+    try {
+        const { status, files } = JSON.parse(r.out) as {
+            status: string
+            files: { filename: string; previous_filename?: string }[]
+        }
+        return (
+            r.code === 0 &&
+            status === 'ahead' &&
+            files.length < COMPARE_MAX_FILES &&
+            files.every((f) => TEST_FILE.test(f.filename) && TEST_FILE.test(f.previous_filename ?? f.filename))
+        )
+    } catch {
+        return false
     }
 }
 
@@ -123,14 +146,21 @@ export function preflight(manifest: Target, { env = process.env } = {}) {
         return stop('no_sha', '修正後のコミット SHA が記録されていません（run.json なし）。掲載しません')
     }
     const same = info.headRefOid === manifest.after.sha
+    const testsOnly = !same && onlyTestsChanged(repo, manifest.after.sha, info.headRefOid, env)
     add(
         'head',
-        same,
+        same || testsOnly,
         same
-            ? `先頭 ${info.headRefOid.slice(0, 7)} と一致`
-            : `検証 ${manifest.after.sha.slice(0, 7)} ≠ PR の先頭 ${info.headRefOid.slice(0, 7)}`
+            ? `先頭 ${short(info.headRefOid)} と一致`
+            : `検証 ${short(manifest.after.sha)} ≠ PR の先頭 ${short(info.headRefOid)}${testsOnly ? '（違いはテストのファイルだけ）' : ''}`
     )
-    if (!same) {
+    if (testsOnly && manifest.pr!.headSha !== info.headRefOid) {
+        return stop(
+            'head_moved',
+            `レポートに PR の先頭 ${short(info.headRefOid)} が書かれていません。build を実行し直してください`
+        )
+    }
+    if (!same && !testsOnly) {
         return stop(
             'head_moved',
             `検証後に PR へ追加の push があります（検証 ${manifest.after.sha.slice(0, 7)}、先頭 ${info.headRefOid.slice(0, 7)}）。古い結果を最新の結果として掲載しないため、再検証してください`
@@ -179,9 +209,10 @@ export function preflight(manifest: Target, { env = process.env } = {}) {
     }
 }
 
-/** 掲載の計画（実行するコマンド）。dry-run ではこれを表示するだけ。 */
+/** 掲載の計画（実行するコマンド）。dry-run ではこれを表示するだけ。commit は、レポートを結び付けるコミット。 */
 export function plan(
     manifest: Target,
+    commit: string | null,
     reportsDir: string,
     files: { name: string; file: string }[],
     attachments: Attachment[]
@@ -194,7 +225,7 @@ export function plan(
             '-R',
             manifest.repository,
             '--commit',
-            manifest.after.sha ?? '',
+            commit ?? '',
         ]
         if (f.name === 'operation-evidence') {
             const seen = new Set<string>()
