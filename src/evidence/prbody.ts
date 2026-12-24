@@ -1,5 +1,6 @@
 // PR 本文の「エビデンス用の管理範囲」だけを作り直す。既存の説明・Issue との関連付け・Copilot の領域・手で足した内容は残す。
 import { esc, short, UNKNOWN } from './common.js'
+import { movedHead } from './manifest.js'
 import type { Manifest } from './manifest.js'
 import { SECTION_END, SECTION_START } from './reports.js'
 
@@ -75,7 +76,12 @@ export function buildBlock(
         lines.push(`- 判定不能：${s.inconclusive}件`)
     }
     lines.push(testLine(m, 'unit', '単体テスト'), testLine(m, 'typecheck', '型チェック'))
-    lines.push(`- 検証コミット：${short(m.after.sha)}${m.before.sha ? `（修正前 ${short(m.before.sha)}）` : ''}`, '')
+    lines.push(`- 検証コミット：${short(m.after.sha)}${m.before.sha ? `（修正前 ${short(m.before.sha)}）` : ''}`)
+    const head = movedHead(m)
+    if (head) {
+        lines.push(`- PR の先頭：${short(head)}（画面は検証コミットで確認）`)
+    }
+    lines.push('')
     const items = m.cases.filter((c) => c.role === 'check').slice(0, 8)
     if (items.length) {
         lines.push('### 確認内容', '', ...items.map((c) => `- ${c.title.replace(/\s+/g, ' ')}`), '')

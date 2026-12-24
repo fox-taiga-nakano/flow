@@ -7,6 +7,7 @@ import { page, VERIFY_JS, VISUAL_JS } from './assets.js'
 import { esc, formatBytes, mdCell, short, STATUS, STATUS_LABEL, UNKNOWN } from './common.js'
 import type { DisplayValue } from './common.js'
 import type { Config } from './config.js'
+import { movedHead } from './manifest.js'
 import type { Manifest } from './manifest.js'
 import { pngSize } from './png.js'
 import { attachKind, redact } from './security.js'
@@ -99,11 +100,13 @@ ${extra}
 
 function metaList(m: Manifest, E: Escape) {
     const e = m.environment
+    const head = movedHead(m)
     const rows = [
         ['リポジトリ', m.repository],
         ['対象ブランチ', m.pr?.branch ? `${m.pr.branch}（マージ先 ${m.pr.base ?? UNKNOWN}）` : UNKNOWN],
         ['修正前のコミット', m.before.sha ? `${short(m.before.sha)}（${m.before.sha}）` : UNKNOWN],
         ['修正後のコミット', m.after.sha ? `${short(m.after.sha)}（${m.after.sha}）` : UNKNOWN],
+        ...(head ? [['PR の先頭のコミット', `${short(head)}（${head}）。画面は修正後のコミットで検証`]] : []),
         ['検証日時', `修正前 ${m.before.runAt ?? UNKNOWN}／修正後 ${m.after.runAt ?? UNKNOWN}`],
         [
             '検証環境',
@@ -135,8 +138,10 @@ function verdictPanel(m: Manifest, E: Escape) {
     // 検証NG は、確認項目がすべて成功でも、テストの失敗だけでなることがある
     const why = m.recommendedStage === '検証NG' && !m.summary.failed ? '失敗したテストがあります' : stage.why
     const tests = m.tests.map((t) => `${t.name} ${STATUS_LABEL[t.status] ?? t.status}`)
+    const head = movedHead(m)
     const summary = [
         `修正前 <code>${esc(short(m.before.sha))}</code> → 修正後 <code>${esc(short(m.after.sha))}</code>`,
+        ...(head ? [`PR の先頭 <code>${esc(short(head))}</code>`] : []),
         `検証 ${E(m.after.runAt ?? UNKNOWN)}`,
         ...tests.map(E),
     ]
@@ -406,6 +411,7 @@ export function renderOperation(
         return name
     }
     const out = []
+    const head = movedHead(m)
     out.push(`# 操作の記録 #${m.issue.number}`, '')
     if (m.sample) {
         out.push('> これはサンプルです。画像・数値はすべてダミーデータで、実際の検証結果ではありません。', '')
@@ -414,6 +420,7 @@ export function renderOperation(
         `${M(m.issue.title)}${m.pr?.number ? `（PR #${m.pr.number}）` : ''}`,
         '',
         `- 修正前のコミット：\`${short(m.before.sha)}\`／修正後のコミット：\`${short(m.after.sha)}\``,
+        ...(head ? [`- PR の先頭のコミット：\`${short(head)}\`（画面は修正後のコミットで検証）`] : []),
         `- 環境：viewport ${M(m.environment.viewport)}・${M(m.environment.browser)}・locale ${M(m.environment.locale)}・timezone ${M(m.environment.timezone)}`,
         `- 判定：成功 ${m.summary.passed}・失敗 ${m.summary.failed}・未実施 ${m.summary.skipped}・実施不可 ${m.summary.blocked}・判定不能 ${m.summary.inconclusive}`,
         ''

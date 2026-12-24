@@ -346,6 +346,7 @@ describe('images and reports', () => {
         const dup = [...att, ...att]
         const steps = plan(
             { pr: { number: 9 }, repository: 'o/r', after: { sha: SHA_A } },
+            SHA_A,
             path.join(fx.ev, 'reports'),
             [{ name: 'operation-evidence', file: 'operation-evidence.md' }],
             dup
@@ -706,6 +707,7 @@ case "$1 $2" in
   "extension list") [ "\${STUB_EXT:-1}" = 1 ] && printf 'gh pr-artifact\\tgithub/gh-pr-artifact\\tv0.5.1\\n';;
   "auth status") echo "X Failed to log in to another account (not the active one)" >&2; exit 1;;
   "api repos/o/r") echo "\${STUB_PUSH:-true}";;
+  "api repos/o/r/compare/"*) echo "\${STUB_COMPARE:-}";;
   "api user") [ "\${STUB_AUTH:-1}" = 1 ] || { echo "HTTP 401: Bad credentials" >&2; exit 1; }; echo "me";;
   "pr view") echo "{\\"number\\":9,\\"state\\":\\"OPEN\\",\\"headRefOid\\":\\"\${STUB_HEAD:-${SHA_A}}\\",\\"headRefName\\":\\"fix/x\\",\\"baseRefName\\":\\"main\\",\\"url\\":\\"u\\"}";;
   "pr-artifact list") [ "\${STUB_PREVIEW:-1}" = 1 ] || { echo "feature not enabled" >&2; exit 1; }
@@ -810,6 +812,61 @@ describe('publish', () => {
         const res = await result()
         expect(res.status).toBe('head_moved')
         expect(res.reason).toContain('再検証')
+        expect((await calls()).some((c) => c.startsWith('pr-artifact publish'))).toBe(false)
+    })
+    const HEAD = 'c'.repeat(40)
+    const compare = (files: { filename: string; previous_filename?: string }[], status = 'ahead') =>
+        JSON.stringify({ status, files })
+    async function setHead(fx: { ev: string }, headSha: string) {
+        const file = path.join(fx.ev, 'manifest.json')
+        const m = JSON.parse(await fs.readFile(file, 'utf8'))
+        await fs.writeFile(file, JSON.stringify({ ...m, pr: { ...m.pr, number: 9, headSha } }))
+    }
+    it('publishes on the PR head when only test files changed after the verification, and names both commits', async () => {
+        const { fx, pub, result, calls } = await setup()
+        await setHead(fx, HEAD)
+        const r = await pub([], {
+            STUB_HEAD: HEAD,
+            STUB_COMPARE: compare([{ filename: 'src/a.test.ts' }, { filename: 'src/b.spec.tsx' }]),
+            STUB_LIST: JSON.stringify([{ number: 1, name: 'verification-report', url: 'u', commitOid: HEAD }]),
+        })
+        expect(r.code).toBe(0)
+        const publishes = (await calls()).filter((c) => c.startsWith('pr-artifact publish'))
+        expect(publishes.length).toBeGreaterThanOrEqual(2)
+        expect(publishes.every((c) => c.includes(`--commit ${HEAD}`))).toBe(true)
+        const res = await result()
+        expect(res).toMatchObject({ status: 'published', sha: SHA_A })
+        expect(res.artifacts[0].verified).toBe(true)
+        const file = path.join(fx.dir, 'pr-body.md')
+        await fs.writeFile(file, '本文\n')
+        await cli(['--project', fx.project, 'evidence', 'pr-body', '40', '--dir', fx.dir, '--body-file', file])
+        const text = await fs.readFile(file, 'utf8')
+        expect(text).toContain(`検証コミット：${SHA_A.slice(0, 7)}`)
+        expect(text).toContain(`PR の先頭：${HEAD.slice(0, 7)}`)
+    })
+    it('asks for a rebuild when the reports do not name the PR head yet', async () => {
+        const { pub, result, calls } = await setup()
+        const r = await pub([], { STUB_HEAD: HEAD, STUB_COMPARE: compare([{ filename: 'src/a.test.ts' }]) })
+        expect(r.code).toBe(2)
+        expect(await result()).toMatchObject({ status: 'head_moved', reason: expect.stringContaining('build') })
+        expect((await calls()).some((c) => c.startsWith('pr-artifact publish'))).toBe(false)
+    })
+    it.each([
+        ['a source file changed too', compare([{ filename: 'src/a.test.ts' }, { filename: 'src/a.ts' }])],
+        ['a source file became a test', compare([{ filename: 'src/a.test.ts', previous_filename: 'src/a.ts' }])],
+        ['a test helper changed', compare([{ filename: 'src/__tests__/setup.ts' }])],
+        ['the history was rewritten', compare([{ filename: 'src/a.test.ts' }], 'diverged')],
+        [
+            'the file list may be cut off',
+            compare(Array.from({ length: 300 }, (_, i) => ({ filename: `${i}.test.ts` }))),
+        ],
+        ['the comparison failed', 'not json'],
+    ])('still refuses when %s', async (_n, STUB_COMPARE) => {
+        const { fx, pub, result, calls } = await setup()
+        await setHead(fx, HEAD)
+        const r = await pub([], { STUB_HEAD: HEAD, STUB_COMPARE })
+        expect(r.code).toBe(2)
+        expect(await result()).toMatchObject({ status: 'head_moved', reason: expect.stringContaining('再検証') })
         expect((await calls()).some((c) => c.startsWith('pr-artifact publish'))).toBe(false)
     })
     it.each([
